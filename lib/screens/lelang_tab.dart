@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
+import '../helpers/auction_store.dart';
+import 'widgets/foto_pertanian_picker.dart';
 
 /// ============================================================================
 /// MODUL 5: PASAR LELANG KOMODITAS & ROLE-BASED ACCESS CONTROL (RBAC)
@@ -92,6 +95,8 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
     final qtyCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     final locationCtrl = TextEditingController(text: 'Cianjur, Jawa Barat');
+    String? pickedFilePath;
+    String? pickedAssetPath;
 
     showModalBottomSheet(
       context: context,
@@ -199,6 +204,15 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
               ),
+              const SizedBox(height: 14),
+
+              // 5. Foto Pertanian / Hasil Tani
+              FotoPertanianPicker(
+                onPhotoChanged: (filePath, assetPath) {
+                  pickedFilePath = filePath;
+                  pickedAssetPath = assetPath;
+                },
+              ),
               const SizedBox(height: 18),
 
               // Tombol Pasang
@@ -226,22 +240,15 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                       return;
                     }
 
-                    // Tambahkan ke daftar lelang aktif
-                    setState(() {
-                      _activeLelang.insert(0, {
-                        'title': title,
-                        'location': loc.isEmpty ? 'Jawa Barat' : loc,
-                        'icon': Icons.grass_rounded,
-                        'status': 'Berlangsung',
-                        'statusColor': Colors.green,
-                        'qty': qty,
-                        'startPrice': 'Rp $price',
-                        'bid': 'Rp $price',
-                        'time': '04:00:00',
-                        'buttonText': 'Ajukan Penawaran',
-                        'buttonColor': PanenaraTheme.primaryGreen,
-                      });
-                    });
+                    // Tambahkan ke daftar lelang aktif (tersinkron dengan Beranda & Tab Lelang)
+                    AuctionStore.addAuction(
+                      title: title,
+                      qty: qty,
+                      startPrice: price,
+                      location: loc,
+                      imageFile: pickedFilePath,
+                      imageAsset: pickedAssetPath,
+                    );
 
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -371,9 +378,7 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
               final newBid = bidCtrl.text.trim();
               if (newBid.isEmpty) return;
 
-              setState(() {
-                data['bid'] = 'Rp $newBid';
-              });
+              AuctionStore.updateBid(data, newBid);
 
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -517,7 +522,10 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  _buildAuctionList(_activeLelang),
+                  ValueListenableBuilder<List<Map<String, dynamic>>>(
+                    valueListenable: AuctionStore.activeAuctions,
+                    builder: (ctx, activeItems, _) => _buildAuctionList(activeItems),
+                  ),
                   _buildAuctionList(_upcomingLelang),
                   _buildAuctionList(_doneLelang),
                 ],
@@ -556,22 +564,29 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: data['image'] != null
-                    ? Image.asset(
-                        data['image'] as String,
+                child: data['imageFile'] != null
+                    ? Image.file(
+                        File(data['imageFile'] as String),
                         width: 54,
                         height: 54,
                         fit: BoxFit.cover,
                       )
-                    : Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: PanenaraTheme.badgeGreenBg,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(data['icon'] as IconData, color: PanenaraTheme.primaryGreen, size: 28),
-                      ),
+                    : data['image'] != null
+                        ? Image.asset(
+                            data['image'] as String,
+                            width: 54,
+                            height: 54,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: PanenaraTheme.badgeGreenBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(data['icon'] as IconData, color: PanenaraTheme.primaryGreen, size: 28),
+                          ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -714,64 +729,6 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
       ],
     );
   }
-
-  final List<Map<String, dynamic>> _activeLelang = [
-    {
-      'title': 'Beras Premium Cianjur',
-      'location': 'Cianjur, Jawa Barat',
-      'image': 'assets/images/commodity_beras.jpg',
-      'icon': Icons.grass_rounded,
-      'status': 'Berlangsung',
-      'statusColor': Colors.green,
-      'qty': '250 Kg',
-      'startPrice': 'Rp 2.950.000',
-      'bid': 'Rp 3.200.000',
-      'time': '01:24:38',
-      'buttonText': 'Ajukan Penawaran',
-      'buttonColor': PanenaraTheme.primaryGreen,
-    },
-    {
-      'title': 'Cabai Merah Keriting Segar',
-      'location': 'Temanggung, Jawa Tengah',
-      'image': 'assets/images/commodity_cabai.jpg',
-      'icon': Icons.spa_rounded,
-      'status': 'Berlangsung',
-      'statusColor': Colors.green,
-      'qty': '100 Kg',
-      'startPrice': 'Rp 720.000',
-      'bid': 'Rp 850.000',
-      'time': '00:48:12',
-      'buttonText': 'Ajukan Penawaran',
-      'buttonColor': PanenaraTheme.primaryGreen,
-    },
-    {
-      'title': 'Jagung Pipil Kering Grade A',
-      'location': 'Grobogan, Jawa Tengah',
-      'image': 'assets/images/commodity_jagung.jpg',
-      'icon': Icons.yard_rounded,
-      'status': 'Berlangsung',
-      'statusColor': Colors.green,
-      'qty': '500 Kg',
-      'startPrice': 'Rp 1.600.000',
-      'bid': 'Rp 1.750.000',
-      'time': '03:10:00',
-      'buttonText': 'Ajukan Penawaran',
-      'buttonColor': PanenaraTheme.primaryGreen,
-    },
-    {
-      'title': 'Tomat Beef Segar',
-      'location': 'Batu, Jawa Timur',
-      'icon': Icons.local_florist_rounded,
-      'status': 'Berlangsung',
-      'statusColor': Colors.green,
-      'qty': '200 Kg',
-      'startPrice': 'Rp 600.000',
-      'bid': 'Rp 720.000',
-      'time': '02:05:30',
-      'buttonText': 'Ajukan Penawaran',
-      'buttonColor': PanenaraTheme.primaryGreen,
-    },
-  ];
 
   final List<Map<String, dynamic>> _upcomingLelang = [
     {

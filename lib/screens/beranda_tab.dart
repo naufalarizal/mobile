@@ -3,8 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/dummy_data_helper.dart';
 import '../helpers/user_session.dart';
+import '../helpers/auction_store.dart';
 import 'daftar_petani_screen.dart';
 import 'daftar_pembeli_screen.dart';
+import 'widgets/foto_pertanian_picker.dart';
 
 class BerandaTab extends StatelessWidget {
   final Function(int)? onNavigateTab;
@@ -372,6 +374,8 @@ class BerandaTab extends StatelessWidget {
     final qtyCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     final locationCtrl = TextEditingController(text: 'Cianjur, Jawa Barat');
+    String? pickedFilePath;
+    String? pickedAssetPath;
 
     showModalBottomSheet(
       context: context,
@@ -470,6 +474,13 @@ class BerandaTab extends StatelessWidget {
                 controller: locationCtrl,
                 icon: Icons.location_on_outlined,
               ),
+              const SizedBox(height: 14),
+              FotoPertanianPicker(
+                onPhotoChanged: (filePath, assetPath) {
+                  pickedFilePath = filePath;
+                  pickedAssetPath = assetPath;
+                },
+              ),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
@@ -484,6 +495,7 @@ class BerandaTab extends StatelessWidget {
                     final title = titleCtrl.text.trim();
                     final qty = qtyCtrl.text.trim();
                     final price = priceCtrl.text.trim();
+                    final loc = locationCtrl.text.trim();
 
                     if (title.isEmpty || qty.isEmpty || price.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -497,6 +509,15 @@ class BerandaTab extends StatelessWidget {
                       );
                       return;
                     }
+
+                    AuctionStore.addAuction(
+                      title: title,
+                      qty: qty,
+                      startPrice: price,
+                      location: loc,
+                      imageFile: pickedFilePath,
+                      imageAsset: pickedAssetPath,
+                    );
 
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
