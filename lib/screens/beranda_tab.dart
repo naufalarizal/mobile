@@ -7,6 +7,7 @@ import '../helpers/auction_store.dart';
 import 'daftar_petani_screen.dart';
 import 'daftar_pembeli_screen.dart';
 import 'widgets/foto_pertanian_picker.dart';
+import 'widgets/panenara_animated_widgets.dart';
 
 class BerandaTab extends StatelessWidget {
   final Function(int)? onNavigateTab;
@@ -673,57 +674,57 @@ class BerandaTab extends StatelessWidget {
       }
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    return ScaleTapCard(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.9),
+            width: 1,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: iconColor, size: 26),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.bricolageGrotesque(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: (title.contains('Terkunci')) ? Colors.grey.shade500 : PanenaraTheme.textDark,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: GoogleFonts.schibstedGrotesk(
-                    fontSize: 10,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
-          ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: iconBgColor,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 26),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.bricolageGrotesque(
+                fontSize: 13.5,
+                fontWeight: FontWeight.bold,
+                color: (title.contains('Terkunci')) ? Colors.grey.shade500 : PanenaraTheme.textDark,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.schibstedGrotesk(
+                fontSize: 10.5,
+                color: Colors.grey.shade600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -763,71 +764,98 @@ class BerandaTab extends StatelessWidget {
                   return Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
-                      color: PanenaraTheme.darkGreenBg,
+                      gradient: LinearGradient(
+                        colors: [PanenaraTheme.darkGreenBg, Color(0xFF19422B)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
                       borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(28),
-                        bottomRight: Radius.circular(28),
+                        bottomLeft: Radius.circular(30),
+                        bottomRight: Radius.circular(30),
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Stack(
                       children: [
-                        Text(
-                          greetingTitle,
-                          style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          greetingSubtitle,
-                          style: GoogleFonts.schibstedGrotesk(
-                            fontSize: 12.5,
-                            color: PanenaraTheme.textSubtle,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-
-                        // ── Kartu Aksi Peran (Adaptif) ─────────────
-                        // Jika sudah punya peran aktif: tampilkan 1 kartu penuh (tidak ada kartu terkunci).
-                        // Jika tamu (guest): tampilkan 2 kartu pilihan (Daftar Petani & Daftar Pembeli).
-                        if (currentRole == UserRole.guest) ...[
-                          // TAMU: 2 tombol sejajar
-                          Row(
-                            children: [
-                              // Kartu Daftar sebagai Petani
-                              Expanded(
-                                child: _buildRoleCard(
-                                  context: context,
-                                  currentRole: currentRole,
-                                  isPetaniCard: true,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              // Kartu Daftar sebagai Pembeli
-                              Expanded(
-                                child: _buildRoleCard(
-                                  context: context,
-                                  currentRole: currentRole,
-                                  isPetaniCard: false,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else ...[
-                          // PETANI atau PEMBELI: 1 tombol fitur utama, penuh lebar
-                          SizedBox(
-                            width: double.infinity,
-                            child: _buildRoleCard(
-                              context: context,
-                              currentRole: currentRole,
-                              isPetaniCard: currentRole == UserRole.petani,
+                        Positioned(
+                          right: -32,
+                          top: -28,
+                          child: Container(
+                            width: 130,
+                            height: 130,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: 0.05),
                             ),
                           ),
-                        ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            switchInCurve: Curves.easeOutCubic,
+                            child: Column(
+                              key: ValueKey(currentRole),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  greetingTitle,
+                                  style: GoogleFonts.bricolageGrotesque(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  greetingSubtitle,
+                                  style: GoogleFonts.schibstedGrotesk(
+                                    fontSize: 12.5,
+                                    color: PanenaraTheme.textSubtle,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+
+                                // ── Kartu Aksi Peran (Adaptif) ─────────────
+                                // Jika sudah punya peran aktif: tampilkan 1 kartu penuh (tidak ada kartu terkunci).
+                                // Jika tamu (guest): tampilkan 2 kartu pilihan (Daftar Petani & Daftar Pembeli).
+                                if (currentRole == UserRole.guest) ...[
+                                  // TAMU: 2 tombol sejajar
+                                  Row(
+                                    children: [
+                                      // Kartu Daftar sebagai Petani
+                                      Expanded(
+                                        child: _buildRoleCard(
+                                          context: context,
+                                          currentRole: currentRole,
+                                          isPetaniCard: true,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      // Kartu Daftar sebagai Pembeli
+                                      Expanded(
+                                        child: _buildRoleCard(
+                                          context: context,
+                                          currentRole: currentRole,
+                                          isPetaniCard: false,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ] else ...[
+                                  // PETANI atau PEMBELI: 1 tombol fitur utama, penuh lebar
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: _buildRoleCard(
+                                      context: context,
+                                      currentRole: currentRole,
+                                      isPetaniCard: currentRole == UserRole.petani,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -938,19 +966,40 @@ class BerandaTab extends StatelessWidget {
           Text(
             title,
             style: GoogleFonts.bricolageGrotesque(
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: FontWeight.bold,
               color: PanenaraTheme.textDark,
             ),
           ),
           InkWell(
+            borderRadius: BorderRadius.circular(20),
             onTap: onAction,
-            child: Text(
-              action,
-              style: GoogleFonts.schibstedGrotesk(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: PanenaraTheme.primaryGreen,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: PanenaraTheme.primaryGreen.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    action,
+                    style: GoogleFonts.schibstedGrotesk(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: PanenaraTheme.primaryGreen,
+                    ),
+                  ),
+                  if (onAction != null) ...[
+                    const SizedBox(width: 2),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 10,
+                      color: PanenaraTheme.primaryGreen,
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -971,24 +1020,25 @@ class BerandaTab extends StatelessWidget {
     String seller, {
     String? imagePath,
   }) {
-    return Container(
-      width: 195,
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+    return FadeSlideIn(
+      delayMs: 80,
+      child: Container(
+        width: 195,
+        margin: const EdgeInsets.only(right: 12, bottom: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.grey.shade100),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ScaleTapCard(
+          borderRadius: BorderRadius.circular(18),
           onTap: () => _showDetailLelang(
             context,
             title: title,
@@ -1007,7 +1057,7 @@ class BerandaTab extends StatelessWidget {
               Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                     child: imagePath != null
                         ? Image.asset(
                             imagePath,
@@ -1027,21 +1077,21 @@ class BerandaTab extends StatelessWidget {
                     top: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(6),
+                        color: Colors.white.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 3,
+                            blurRadius: 4,
                           ),
                         ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.timer_outlined, size: 10.5, color: timerColor),
+                          Icon(Icons.timer_outlined, size: 11, color: timerColor),
                           const SizedBox(width: 3.5),
                           Text(
                             timeLeft,
@@ -1065,7 +1115,7 @@ class BerandaTab extends StatelessWidget {
                     Text(
                       title,
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: PanenaraTheme.textDark,
                       ),
@@ -1120,22 +1170,23 @@ class BerandaTab extends StatelessWidget {
     String percent,
     String roi,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+    return FadeSlideIn(
+      delayMs: 140,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.grey.shade100),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ScaleTapCard(
+          borderRadius: BorderRadius.circular(18),
           onTap: () => onNavigateTab?.call(2), // Pindah ke tab Investasi
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -1149,17 +1200,17 @@ class BerandaTab extends StatelessWidget {
                       child: Text(
                         title,
                         style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 14,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.bold,
                           color: PanenaraTheme.textDark,
                         ),
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
                         color: PanenaraTheme.badgeGreenBg,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         'ROI $roi',
@@ -1186,32 +1237,24 @@ class BerandaTab extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    backgroundColor: Colors.grey.shade200,
-                    valueColor: const AlwaysStoppedAnimation<Color>(PanenaraTheme.primaryGreen),
-                    minHeight: 6,
-                  ),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                AnimatedProgressBar(value: progress, height: 7),
+                const SizedBox(height: 9),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       'Terkumpul: $percent',
                       style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: PanenaraTheme.textDark,
+                        color: PanenaraTheme.primaryGreen,
                       ),
                     ),
                     Text(
                       'Target: $target',
                       style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         color: Colors.grey.shade600,
                       ),
                     ),
@@ -1226,22 +1269,23 @@ class BerandaTab extends StatelessWidget {
   }
 
   Widget _newsCard(BuildContext context, String title, String time, String excerpt) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+    return FadeSlideIn(
+      delayMs: 180,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade100),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.045),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: ScaleTapCard(
+          borderRadius: BorderRadius.circular(16),
           onTap: () {
             showDialog(
               context: context,

@@ -10,6 +10,7 @@ import 'profile/data_usaha_tani_screen.dart';
 import 'profile/riwayat_transaksi_screen.dart';
 import 'profile/rekening_bank_screen.dart';
 import 'profile/saldo_penarikan_screen.dart';
+import 'widgets/panenara_animated_widgets.dart';
 
 class ProfilTab extends StatelessWidget {
   final VoidCallback? onLogout;
@@ -27,90 +28,140 @@ class ProfilTab extends StatelessWidget {
               Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: PanenaraTheme.darkGreenBg,
+                  gradient: LinearGradient(
+                    colors: [PanenaraTheme.darkGreenBg, Color(0xFF19422B)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
                   borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28),
+                    bottomLeft: Radius.circular(30),
+                    bottomRight: Radius.circular(30),
                   ),
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                child: Column(
+                child: Stack(
                   children: [
-                    // Avatar
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: PanenaraTheme.primaryGreen,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2.5),
+                    Positioned(
+                      left: -30,
+                      top: -20,
+                      child: Container(
+                        width: 110,
+                        height: 110,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.04),
+                        ),
                       ),
-                      child: const Icon(Icons.person_rounded, size: 44, color: Colors.white),
                     ),
-                    const SizedBox(height: 12),
-                    ValueListenableBuilder<UserRole>(
-                      valueListenable: UserSession.currentRole,
-                      builder: (context, role, _) {
-                        final String displayName = role == UserRole.petani
-                            ? 'Budi Santoso'
-                            : (role == UserRole.pembeli ? 'Budi Santoso (Pembeli)' : 'Pengguna Panenara');
-                        final String roleLabel = UserSession.roleName;
-
-                        return Column(
-                          children: [
-                            Text(
-                              displayName,
-                              style: GoogleFonts.bricolageGrotesque(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: PanenaraTheme.goldAccent.withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: PanenaraTheme.goldAccent.withValues(alpha: 0.4)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.verified_rounded, size: 12, color: PanenaraTheme.goldAccent),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        roleLabel,
-                                        style: GoogleFonts.schibstedGrotesk(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: PanenaraTheme.goldAccent,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                      child: Column(
+                        children: [
+                          // Avatar
+                          FadeSlideIn(
+                            child: Container(
+                              width: 82,
+                              height: 82,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [PanenaraTheme.primaryGreen, Color(0xFF1C6040)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                  width: 2.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.2),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(Icons.person_rounded, size: 44, color: Colors.white),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<UserRole>(
+                            valueListenable: UserSession.currentRole,
+                            builder: (context, role, _) {
+                              final String displayName = role == UserRole.petani
+                                  ? 'Budi Santoso'
+                                  : (role == UserRole.pembeli ? 'Budi Santoso (Pembeli)' : 'Pengguna Panenara');
+                              final String roleLabel = UserSession.roleName;
+
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 250),
+                                child: Column(
+                                  key: ValueKey(role),
+                                  children: [
+                                    Text(
+                                      displayName,
+                                      style: GoogleFonts.bricolageGrotesque(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: PanenaraTheme.goldAccent.withValues(alpha: 0.18),
+                                            borderRadius: BorderRadius.circular(20),
+                                            border: Border.all(color: PanenaraTheme.goldAccent.withValues(alpha: 0.45)),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.verified_rounded, size: 13, color: PanenaraTheme.goldAccent),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                roleLabel,
+                                                style: GoogleFonts.schibstedGrotesk(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: PanenaraTheme.goldAccent,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 18),
+
+                          // Stats Row inside glass container
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _profileStat('17', 'Transaksi'),
+                                _vDivider(),
+                                _profileStat('Rp 12,5 Jt', 'Total Invest'),
+                                _vDivider(),
+                                _profileStat('4.9 ⭐', 'Rating'),
                               ],
                             ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Stats Row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _profileStat('17', 'Transaksi'),
-                        _vDivider(),
-                        _profileStat('Rp 12,5 Jt', 'Total Invest'),
-                        _vDivider(),
-                        _profileStat('4.9 ⭐', 'Rating'),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -363,15 +414,37 @@ class ProfilTab extends StatelessWidget {
   }
 
   Widget _menuCard(List<Widget> items) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2)),
-        ],
+    final List<Widget> dividedItems = [];
+    for (int i = 0; i < items.length; i++) {
+      dividedItems.add(items[i]);
+      if (i < items.length - 1) {
+        dividedItems.add(
+          Divider(
+            height: 1,
+            indent: 68,
+            endIndent: 16,
+            color: Colors.grey.shade100,
+          ),
+        );
+      }
+    }
+
+    return FadeSlideIn(
+      delayMs: 80,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.grey.shade100),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.045), blurRadius: 12, offset: const Offset(0, 4)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Column(children: dividedItems),
+        ),
       ),
-      child: Column(children: items),
     );
   }
 

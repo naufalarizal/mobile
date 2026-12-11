@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/panenara_theme.dart';
+import 'widgets/panenara_animated_widgets.dart';
 
 /// ============================================================================
 /// MODUL 5: INVESTASI PERTANIAN & PENDANAAN PROYEK (STATEFUL INTERAKTIF)
@@ -632,10 +633,14 @@ class _InvestasiTabState extends State<InvestasiTab> {
               Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: PanenaraTheme.darkGreenBg,
+                  gradient: LinearGradient(
+                    colors: [PanenaraTheme.darkGreenBg, Color(0xFF19422B)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
                   borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28),
+                    bottomLeft: Radius.circular(30),
+                    bottomRight: Radius.circular(30),
                   ),
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -665,14 +670,21 @@ class _InvestasiTabState extends State<InvestasiTab> {
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF258149), Color(0xFF1C6040)],
+                          colors: [Color(0xFF288D50), Color(0xFF1A5A3C)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.15),
+                          color: Colors.white.withValues(alpha: 0.18),
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -681,16 +693,20 @@ class _InvestasiTabState extends State<InvestasiTab> {
                             'Total Portofolio Saya',
                             style: GoogleFonts.schibstedGrotesk(
                               fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.8),
+                              color: Colors.white.withValues(alpha: 0.85),
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            _formatRupiah(_totalPortofolio),
-                            style: GoogleFonts.bricolageGrotesque(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            child: Text(
+                              _formatRupiah(_totalPortofolio),
+                              key: ValueKey(_totalPortofolio),
+                              style: GoogleFonts.bricolageGrotesque(
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -759,14 +775,16 @@ class _InvestasiTabState extends State<InvestasiTab> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
-                  children: visibleProjects
-                      .map(
-                        (project) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _investCard(project),
-                        ),
-                      )
-                      .toList(),
+                  children: List.generate(visibleProjects.length, (i) {
+                    return FadeSlideIn(
+                      key: ValueKey('${_selectedCategory}_${visibleProjects[i]['title']}'),
+                      delayMs: (i * 55).clamp(0, 220),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: _investCard(visibleProjects[i]),
+                      ),
+                    );
+                  }),
                 ),
               ),
               const SizedBox(height: 20),
@@ -810,17 +828,26 @@ class _InvestasiTabState extends State<InvestasiTab> {
   Widget _filterChip(String label, bool selected) {
     return GestureDetector(
       onTap: () => setState(() => _selectedCategory = label),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? PanenaraTheme.primaryGreen : Colors.white,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? PanenaraTheme.primaryGreen
+                : Colors.grey.shade200,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
+              color: selected
+                  ? PanenaraTheme.primaryGreen.withValues(alpha: 0.25)
+                  : Colors.black.withValues(alpha: 0.04),
+              blurRadius: selected ? 8 : 4,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
@@ -829,7 +856,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
           style: GoogleFonts.schibstedGrotesk(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : Colors.grey.shade600,
+            color: selected ? Colors.white : Colors.grey.shade700,
           ),
         ),
       ),
@@ -846,12 +873,13 @@ class _InvestasiTabState extends State<InvestasiTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.055),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -861,16 +889,16 @@ class _InvestasiTabState extends State<InvestasiTab> {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: PanenaraTheme.badgeGreenBg,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   project['icon'] as IconData,
                   color: PanenaraTheme.primaryGreen,
-                  size: 24,
+                  size: 25,
                 ),
               ),
               const SizedBox(width: 12),
@@ -881,7 +909,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                     Text(
                       project['title'] as String,
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: PanenaraTheme.textDark,
                       ),
@@ -907,10 +935,10 @@ class _InvestasiTabState extends State<InvestasiTab> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: PanenaraTheme.badgeGreenBg,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   'ROI ${project['roi']}',
@@ -924,46 +952,48 @@ class _InvestasiTabState extends State<InvestasiTab> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _miniStat('Target', _formatRupiah(targetAmount)),
-              _miniStat('Durasi', project['duration'] as String),
-              _miniStat('Terkumpul', percent),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                PanenaraTheme.primaryGreen,
-              ),
-              minHeight: 6,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7FAF7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _miniStat('Target', _formatRupiah(targetAmount)),
+                _miniStat('Durasi', project['duration'] as String),
+                _miniStat('Terkumpul', percent),
+              ],
             ),
           ),
           const SizedBox(height: 12),
+          AnimatedProgressBar(value: progress, height: 7),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 36,
-            child: ElevatedButton(
+            height: 40,
+            child: ElevatedButton.icon(
               onPressed: () => _showFundingModal(project),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PanenaraTheme.primaryGreen,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                elevation: 0,
+              icon: const Icon(
+                Icons.volunteer_activism_rounded,
+                size: 16,
+                color: Colors.white,
               ),
-              child: Text(
+              label: Text(
                 'Danai Proyek',
                 style: GoogleFonts.schibstedGrotesk(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: PanenaraTheme.primaryGreen,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
 import '../helpers/auction_store.dart';
 import 'widgets/foto_pertanian_picker.dart';
+import 'widgets/panenara_animated_widgets.dart';
 
 /// ============================================================================
 /// MODUL 5: PASAR LELANG KOMODITAS & ROLE-BASED ACCESS CONTROL (RBAC)
@@ -424,8 +425,18 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
           children: [
             // Header
             Container(
-              color: PanenaraTheme.darkGreenBg,
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [PanenaraTheme.darkGreenBg, Color(0xFF19422B)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -446,10 +457,10 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                         builder: (context, role, _) {
                           if (role == UserRole.guest) return const SizedBox.shrink();
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
                               color: PanenaraTheme.goldAccent.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: PanenaraTheme.goldAccent.withValues(alpha: 0.4)),
                             ),
                             child: Text(
@@ -476,42 +487,61 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                   const SizedBox(height: 14),
                   // Search Bar
                   Container(
-                    height: 42,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(
                       children: [
-                        Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.7), size: 18),
+                        Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.75), size: 19),
                         const SizedBox(width: 10),
                         Text(
                           'Cari komoditas...',
                           style: GoogleFonts.schibstedGrotesk(
                             fontSize: 13,
-                            color: Colors.white.withValues(alpha: 0.6),
+                            color: Colors.white.withValues(alpha: 0.65),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  // Tab bar (Bab 5.2.5 Modul)
-                  TabBar(
-                    controller: _tabController,
-                    indicatorColor: PanenaraTheme.goldAccent,
-                    indicatorWeight: 3,
-                    labelColor: Colors.white,
-                    unselectedLabelColor: Colors.white.withValues(alpha: 0.5),
-                    labelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12.5, fontWeight: FontWeight.bold),
-                    unselectedLabelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12.5),
-                    tabs: const [
-                      Tab(text: 'Berlangsung'),
-                      Tab(text: 'Akan Datang'),
-                      Tab(text: 'Selesai'),
-                    ],
+                  const SizedBox(height: 14),
+                  // Tab bar pill modern (Bab 5.2.5 Modul)
+                  Container(
+                    height: 40,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      dividerColor: Colors.transparent,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicator: BoxDecoration(
+                        color: PanenaraTheme.primaryGreen,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      labelColor: Colors.white,
+                      unselectedLabelColor: Colors.white.withValues(alpha: 0.65),
+                      labelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12, fontWeight: FontWeight.bold),
+                      unselectedLabelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12),
+                      tabs: const [
+                        Tab(text: 'Berlangsung'),
+                        Tab(text: 'Akan Datang'),
+                        Tab(text: 'Selesai'),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -539,22 +569,27 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
 
   Widget _buildAuctionList(List<Map<String, dynamic>> items) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80), // Padding bawah agar tidak tertutup FAB
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 84), // Padding bawah agar tidak tertutup FAB
       itemCount: items.length,
-      itemBuilder: (ctx, i) => _lelangCard(items[i]),
+      itemBuilder: (ctx, i) => FadeSlideIn(
+        delayMs: (i * 55).clamp(0, 220),
+        child: _lelangCard(items[i]),
+      ),
     );
   }
 
   Widget _lelangCard(Map<String, dynamic> data) {
     final Color statusColor = data['statusColor'] as Color;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.055), blurRadius: 12, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
@@ -563,27 +598,27 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
           Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 child: data['imageFile'] != null
                     ? Image.file(
                         File(data['imageFile'] as String),
-                        width: 54,
-                        height: 54,
+                        width: 58,
+                        height: 58,
                         fit: BoxFit.cover,
                       )
                     : data['image'] != null
                         ? Image.asset(
                             data['image'] as String,
-                            width: 54,
-                            height: 54,
+                            width: 58,
+                            height: 58,
                             fit: BoxFit.cover,
                           )
                         : Container(
-                            width: 54,
-                            height: 54,
+                            width: 58,
+                            height: 58,
                             decoration: BoxDecoration(
                               color: PanenaraTheme.badgeGreenBg,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(data['icon'] as IconData, color: PanenaraTheme.primaryGreen, size: 28),
                           ),
@@ -596,17 +631,17 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                     Text(
                       data['title'] as String,
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: PanenaraTheme.textDark,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
-                        Icon(Icons.location_on_outlined, size: 12, color: Colors.grey.shade500),
+                        Icon(Icons.location_on_outlined, size: 12.5, color: Colors.grey.shade500),
                         const SizedBox(width: 3),
                         Expanded(
                           child: Text(
@@ -623,44 +658,63 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
-                  data['status'] as String,
-                  style: GoogleFonts.schibstedGrotesk(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      data['status'] as String,
+                      style: GoogleFonts.schibstedGrotesk(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: statusColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                flex: 4,
-                child: _infoColumn('Jumlah', data['qty'] as String),
-              ),
-              Expanded(
-                flex: 6,
-                child: _infoColumn('Harga Awal', data['startPrice'] as String),
-              ),
-              Expanded(
-                flex: 6,
-                child: _infoColumn('Penawaran', data['bid'] as String, highlight: true),
-              ),
-              Expanded(
-                flex: 4,
-                child: _infoColumn('Waktu', data['time'] as String),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7FAF7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: _infoColumn('Jumlah', data['qty'] as String),
+                ),
+                Expanded(
+                  flex: 6,
+                  child: _infoColumn('Harga Awal', data['startPrice'] as String),
+                ),
+                Expanded(
+                  flex: 6,
+                  child: _infoColumn('Penawaran', data['bid'] as String, highlight: true),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: _infoColumn('Waktu', data['time'] as String),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           SizedBox(
