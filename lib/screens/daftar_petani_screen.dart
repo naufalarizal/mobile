@@ -1,7 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
+import 'widgets/verifikasi_kamera_box.dart';
 
 class DaftarPetaniScreen extends StatefulWidget {
   const DaftarPetaniScreen({super.key});
@@ -20,10 +22,16 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
   int _currentStep = 0;
   final int _totalSteps = 5;
 
-  // State uploaded flags
+  // State uploaded flags & hasil tangkapan kamera verifikasi
   bool _ktpUploaded = false;
   bool _selfieUploaded = false;
   bool _lahanUploaded = false;
+  Uint8List? _ktpBytes;
+  String? _ktpFileName;
+  Uint8List? _selfieBytes;
+  String? _selfieFileName;
+  Uint8List? _lahanBytes;
+  String? _lahanFileName;
 
   @override
   void initState() {
@@ -320,85 +328,21 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Upload Frame Box
-                GestureDetector(
-                  onTap: () {
-                    setState(() => _ktpUploaded = !_ktpUploaded);
+                // Upload / Kamera Frame Box
+                VerifikasiKameraBox(
+                  imageBytes: _ktpBytes,
+                  fileName: _ktpFileName,
+                  emptyTitle: 'Ketuk untuk Buka Kamera / Foto e-KTP',
+                  emptySubtitle: 'Format JPG/PNG maksimal 5 MB',
+                  readyTitle: 'Foto e-KTP Siap Diunggah',
+                  emptyIcon: Icons.add_a_photo_outlined,
+                  onImagePicked: (bytes, name) {
+                    setState(() {
+                      _ktpBytes = bytes;
+                      _ktpFileName = name;
+                      _ktpUploaded = true;
+                    });
                   },
-                  child: Container(
-                    width: double.infinity,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _ktpUploaded ? PanenaraTheme.primaryGreen : Colors.grey.shade300,
-                        width: _ktpUploaded ? 2 : 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: _ktpUploaded
-                        ? Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFE8F2E6),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.check_circle_rounded, color: PanenaraTheme.primaryGreen, size: 38),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Foto e-KTP Siap Diunggah',
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: PanenaraTheme.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'ktp_asli_terverifikasi.jpg (Ketuk untuk ganti)',
-                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade600),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F2E6),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(Icons.add_a_photo_outlined, color: PanenaraTheme.primaryGreen, size: 36),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Ketuk untuk Ambil / Unggah Foto e-KTP',
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: PanenaraTheme.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Format JPG/PNG maksimal 5 MB',
-                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade500),
-                              ),
-                            ],
-                          ),
-                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -446,84 +390,21 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                GestureDetector(
-                  onTap: () {
-                    setState(() => _selfieUploaded = !_selfieUploaded);
+                VerifikasiKameraBox(
+                  imageBytes: _selfieBytes,
+                  fileName: _selfieFileName,
+                  emptyTitle: 'Ketuk untuk Buka Kamera Selfie',
+                  emptySubtitle: 'Wajah & e-KTP terlihat bersamaan',
+                  readyTitle: 'Foto Selfie e-KTP Siap',
+                  emptyIcon: Icons.face_retouching_natural_rounded,
+                  preferFrontCamera: true,
+                  onImagePicked: (bytes, name) {
+                    setState(() {
+                      _selfieBytes = bytes;
+                      _selfieFileName = name;
+                      _selfieUploaded = true;
+                    });
                   },
-                  child: Container(
-                    width: double.infinity,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _selfieUploaded ? PanenaraTheme.primaryGreen : Colors.grey.shade300,
-                        width: _selfieUploaded ? 2 : 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: _selfieUploaded
-                        ? Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFE8F2E6),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.check_circle_rounded, color: PanenaraTheme.primaryGreen, size: 38),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Foto Selfie e-KTP Siap',
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: PanenaraTheme.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'selfie_ktp_petani.jpg (Ketuk untuk ganti)',
-                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade600),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F2E6),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(Icons.face_retouching_natural_rounded, color: PanenaraTheme.primaryGreen, size: 36),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Ketuk untuk Ambil Foto Selfie',
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: PanenaraTheme.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Wajah & e-KTP terlihat bersamaan',
-                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade500),
-                              ),
-                            ],
-                          ),
-                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -570,84 +451,21 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                GestureDetector(
-                  onTap: () {
-                    setState(() => _lahanUploaded = !_lahanUploaded);
+                VerifikasiKameraBox(
+                  imageBytes: _lahanBytes,
+                  fileName: _lahanFileName,
+                  height: 180,
+                  emptyTitle: 'Foto / Unggah Dokumen Lahan',
+                  emptySubtitle: 'Sertifikat, SPPT-PBB, atau Surat Keterangan Desa',
+                  readyTitle: 'Dokumen Lahan Berhasil Diunggah',
+                  emptyIcon: Icons.upload_file_rounded,
+                  onImagePicked: (bytes, name) {
+                    setState(() {
+                      _lahanBytes = bytes;
+                      _lahanFileName = name;
+                      _lahanUploaded = true;
+                    });
                   },
-                  child: Container(
-                    width: double.infinity,
-                    height: 180,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _lahanUploaded ? PanenaraTheme.primaryGreen : Colors.grey.shade300,
-                        width: _lahanUploaded ? 2 : 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: _lahanUploaded
-                        ? Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFE8F2E6),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.check_circle_rounded, color: PanenaraTheme.primaryGreen, size: 36),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Dokumen Lahan Berhasil Diunggah',
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: PanenaraTheme.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'sppt_pbb_lahan_2ha.pdf (Ketuk untuk ganti)',
-                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade600),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F2E6),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(Icons.upload_file_rounded, color: PanenaraTheme.primaryGreen, size: 36),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Unggah Dokumen Lahan / Sawah',
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: PanenaraTheme.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Sertifikat, SPPT-PBB, atau Surat Keterangan Desa',
-                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade500),
-                              ),
-                            ],
-                          ),
-                  ),
                 ),
                 const SizedBox(height: 20),
 
