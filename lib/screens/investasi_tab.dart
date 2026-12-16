@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../helpers/investment_store.dart';
+import '../helpers/user_session.dart';
 import '../theme/panenara_theme.dart';
 import 'widgets/panenara_animated_widgets.dart';
 
 /// ============================================================================
-/// MODUL 5: INVESTASI PERTANIAN & PENDANAAN PROYEK (STATEFUL INTERAKTIF)
+/// MODUL 5: INVESTASI PERTANIAN & MANAJEMEN PROYEK PETANI
 /// ============================================================================
-/// Pengguna dapat:
-/// - Memfilter proyek pertanian berdasarkan kategori (Semua, Padi, Sayuran, Buah, Palawija)
-/// - Menekan tombol "Danai Proyek" untuk membuka formulir pendanaan proyek tani
-/// - Memilih nominal pendanaan, melihat simulasi estimasi imbal hasil (ROI),
-///   memilih metode pembayaran, serta memperbarui portofolio secara langsung.
+/// Fitur lengkap:
+/// - Investor/Pembeli: Filter kategori, Danai Proyek, simulasi ROI, pantau perkembangan
+/// - Petani: Membuat proyek investasi pertanian baru, menentukan target pendanaan,
+///   menentukan skema pembagian hasil, memantau investor, dan mengelola laporan
+///   perkembangan proyek.
 /// ============================================================================
 class InvestasiTab extends StatefulWidget {
   const InvestasiTab({super.key});
@@ -22,8 +24,6 @@ class InvestasiTab extends StatefulWidget {
 
 class _InvestasiTabState extends State<InvestasiTab> {
   String _selectedCategory = 'Semua';
-  int _totalPortofolio = 12500000;
-  int _activeProjectsCount = 5;
   final int _completedProjectsCount = 12;
 
   final List<String> _categories = const [
@@ -32,89 +32,8 @@ class _InvestasiTabState extends State<InvestasiTab> {
     'Sayuran',
     'Buah',
     'Palawija',
+    'Proyek Saya',
   ];
-
-  final List<Map<String, dynamic>> _projects = [
-    {
-      'title': 'Padi Organik Ciherang',
-      'category': 'Padi',
-      'location': 'Subang, Jawa Barat',
-      'targetAmount': 45000000,
-      'collectedAmount': 32400000,
-      'roi': '14 - 16%',
-      'roiMid': 0.15,
-      'duration': '45 hari',
-      'farmer': 'Poktan Tani Makmur Subang',
-      'icon': Icons.grass_rounded,
-    },
-    {
-      'title': 'Jagung Hibrida Bisi-18',
-      'category': 'Palawija',
-      'location': 'Grobogan, Jawa Tengah',
-      'targetAmount': 60000000,
-      'collectedAmount': 28800000,
-      'roi': '16 - 19%',
-      'roiMid': 0.175,
-      'duration': '60 hari',
-      'farmer': 'Koperasi Agro Grobogan',
-      'icon': Icons.yard_rounded,
-    },
-    {
-      'title': 'Cabai Rawit Merah Prima',
-      'category': 'Sayuran',
-      'location': 'Kediri, Jawa Timur',
-      'targetAmount': 30000000,
-      'collectedAmount': 26400000,
-      'roi': '18 - 22%',
-      'roiMid': 0.20,
-      'duration': '30 hari',
-      'farmer': 'Paguyuban Tani Pare',
-      'icon': Icons.spa_rounded,
-    },
-    {
-      'title': 'Bawang Merah Brebes',
-      'category': 'Sayuran',
-      'location': 'Brebes, Jawa Tengah',
-      'targetAmount': 80000000,
-      'collectedAmount': 28000000,
-      'roi': '20 - 25%',
-      'roiMid': 0.225,
-      'duration': '75 hari',
-      'farmer': 'Mitra Tani Brebes',
-      'icon': Icons.local_florist_rounded,
-    },
-    {
-      'title': 'Melon Golden Alisha',
-      'category': 'Buah',
-      'location': 'Kulon Progo, DI Yogyakarta',
-      'targetAmount': 50000000,
-      'collectedAmount': 31000000,
-      'roi': '17 - 20%',
-      'roiMid': 0.185,
-      'duration': '65 hari',
-      'farmer': 'Greenhouse Tani Sejahtera',
-      'icon': Icons.eco_rounded,
-    },
-    {
-      'title': 'Kedelai Non-GMO Organik',
-      'category': 'Palawija',
-      'location': 'Ngawi, Jawa Timur',
-      'targetAmount': 55000000,
-      'collectedAmount': 33550000,
-      'roi': '15 - 18%',
-      'roiMid': 0.165,
-      'duration': '90 hari',
-      'farmer': 'Poktan Sumber Rezeki',
-      'icon': Icons.eco_rounded,
-    },
-  ];
-
-  List<Map<String, dynamic>> get _filteredProjects {
-    if (_selectedCategory == 'Semua') return _projects;
-    return _projects
-        .where((p) => p['category'] == _selectedCategory)
-        .toList();
-  }
 
   /// Memformat angka integer menjadi format Rupiah (Rp 12.500.000)
   String _formatRupiah(int amount) {
@@ -128,6 +47,740 @@ class _InvestasiTabState extends State<InvestasiTab> {
       }
     }
     return 'Rp $buffer';
+  }
+
+  /// ── BUAT PROYEK INVESTASI PERTANIAN (KHUSUS PETANI) ──────────────────
+  void _handleCreateProjectAttempt() {
+    if (UserSession.isPembeli) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          icon: const Icon(Icons.block_rounded, color: Colors.orange, size: 44),
+          title: Text(
+            'Khusus Akun Petani',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.bricolageGrotesque(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: PanenaraTheme.textDark,
+            ),
+          ),
+          content: Text(
+            'Akun Pembeli dapat mendanai proyek investasi yang tersedia, sedangkan pembuatan proyek budidaya baru hanya tersedia untuk akun Petani.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.schibstedGrotesk(
+              fontSize: 13,
+              color: Colors.grey.shade700,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            Center(
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: PanenaraTheme.primaryGreen,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    _showCreateProjectModal();
+  }
+
+  void _showCreateProjectModal() {
+    final titleCtrl = TextEditingController();
+    final locationCtrl = TextEditingController(text: 'Subang, Jawa Barat');
+    final targetCtrl = TextEditingController(text: '50000000');
+    final durationCtrl = TextEditingController(text: '60 hari');
+    String selectedCategory = 'Padi';
+    String selectedScheme = '60% Investor : 40% Petani';
+    String selectedRoi = '15 - 18%';
+    double selectedRoiMid = 0.165;
+
+    final List<String> categories = ['Padi', 'Sayuran', 'Buah', 'Palawija'];
+    final List<Map<String, dynamic>> schemes = [
+      {'label': '60% Investor : 40% Petani', 'roi': '15 - 18%', 'mid': 0.165},
+      {'label': '70% Investor : 30% Petani', 'roi': '18 - 22%', 'mid': 0.20},
+      {'label': '50% Investor : 50% Petani', 'roi': '12 - 15%', 'mid': 0.135},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) => Container(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 20,
+            left: 20,
+            right: 20,
+            top: 16,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: PanenaraTheme.primaryGreen.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.agriculture_rounded,
+                        color: PanenaraTheme.primaryGreen,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Buat Proyek Investasi Tani',
+                            style: GoogleFonts.bricolageGrotesque(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: PanenaraTheme.textDark,
+                            ),
+                          ),
+                          Text(
+                            'Tentukan target pendanaan & skema pembagian hasil.',
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                TextField(
+                  controller: titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Proyek Pertanian (misal: Padi Pandan Wangi)',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: selectedCategory,
+                        decoration: InputDecoration(
+                          labelText: 'Kategori',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        items: categories
+                            .map((c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(c, style: GoogleFonts.schibstedGrotesk(fontSize: 13)),
+                                ))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) setModalState(() => selectedCategory = val);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: durationCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Tenor / Durasi',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                TextField(
+                  controller: locationCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Lokasi Lahan Proyek',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                TextField(
+                  controller: targetCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Target Pendanaan Proyek (Rp)',
+                    prefixText: 'Rp ',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                Text(
+                  'Skema Pembagian Hasil',
+                  style: GoogleFonts.schibstedGrotesk(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: PanenaraTheme.textDark,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...schemes.map((s) {
+                  final label = s['label'] as String;
+                  final bool isSelected = selectedScheme == label;
+                  return InkWell(
+                    onTap: () {
+                      setModalState(() {
+                        selectedScheme = label;
+                        selectedRoi = s['roi'] as String;
+                        selectedRoiMid = s['mid'] as double;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? PanenaraTheme.primaryGreen.withValues(alpha: 0.08)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected
+                              ? PanenaraTheme.primaryGreen
+                              : Colors.grey.shade300,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSelected
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_off_rounded,
+                            color: isSelected
+                                ? PanenaraTheme.primaryGreen
+                                : Colors.grey.shade500,
+                            size: 19,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              label,
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 12.5,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'ROI ${s['roi']}',
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: PanenaraTheme.primaryGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: PanenaraTheme.primaryGreen,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      elevation: 0,
+                    ),
+                    onPressed: () {
+                      final title = titleCtrl.text.trim();
+                      final target = int.tryParse(
+                            targetCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
+                          ) ??
+                          0;
+                      if (title.isEmpty || target < 1000000) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Harap isi nama proyek & target pendanaan minimal Rp 1.000.000.',
+                              style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                            ),
+                            backgroundColor: Colors.red.shade700,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        return;
+                      }
+
+                      InvestmentStore.addProject(
+                        title: title,
+                        category: selectedCategory,
+                        location: locationCtrl.text.trim(),
+                        targetAmount: target,
+                        profitShareScheme: selectedScheme,
+                        roi: selectedRoi,
+                        roiMid: selectedRoiMid,
+                        duration: durationCtrl.text.trim().isEmpty
+                            ? '60 hari'
+                            : durationCtrl.text.trim(),
+                      );
+
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Proyek "$title" berhasil diterbitkan untuk pendanaan!',
+                            style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                          ),
+                          backgroundColor: PanenaraTheme.primaryGreen,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.publish_rounded, color: Colors.white, size: 18),
+                    label: Text(
+                      'Terbitkan Proyek Investasi',
+                      style: GoogleFonts.schibstedGrotesk(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ── MODAL PANTAU INVESTOR & KELOLA LAPORAN PERKEMBANGAN PROYEK ────────
+  void _showMonitorAndReportModal(Map<String, dynamic> project) {
+    final String projectId = project['id'] as String;
+    final stageCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    int reportPercent = 50;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DefaultTabController(
+        length: 2,
+        child: StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            return ValueListenableBuilder<List<Map<String, dynamic>>>(
+              valueListenable: InvestmentStore.projects,
+              builder: (_, allProjects, _) {
+                final current = allProjects.firstWhere(
+                  (p) => p['id'] == projectId,
+                  orElse: () => project,
+                );
+                final investors = current['investors'] as List<dynamic>;
+                final reports = current['progressReports'] as List<dynamic>;
+
+                return Container(
+                  height: MediaQuery.of(modalCtx).size.height * 0.82,
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 16,
+                    left: 20,
+                    right: 20,
+                    top: 16,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(24),
+                      topRight: Radius.circular(24),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        current['title'] as String,
+                        style: GoogleFonts.bricolageGrotesque(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: PanenaraTheme.textDark,
+                        ),
+                      ),
+                      Text(
+                        'Skema: ${current['profitShareScheme']}',
+                        style: GoogleFonts.schibstedGrotesk(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: PanenaraTheme.primaryGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        height: 38,
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F6F2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: TabBar(
+                          dividerColor: Colors.transparent,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: BoxDecoration(
+                            color: PanenaraTheme.primaryGreen,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          labelColor: Colors.white,
+                          unselectedLabelColor: Colors.grey.shade700,
+                          labelStyle: GoogleFonts.schibstedGrotesk(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          tabs: [
+                            Tab(text: 'Investor (${investors.length})'),
+                            Tab(text: 'Laporan (${reports.length})'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            // TAB 1: PANTAU INVESTOR
+                            investors.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      'Belum ada investor yang mendanai proyek ini.',
+                                      style: GoogleFonts.schibstedGrotesk(
+                                        fontSize: 12.5,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    itemCount: investors.length,
+                                    itemBuilder: (_, idx) {
+                                      final inv = investors[idx] as Map<String, dynamic>;
+                                      return Container(
+                                        margin: const EdgeInsets.only(bottom: 10),
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF7FAF7),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: Colors.grey.shade200),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 18,
+                                              backgroundColor: PanenaraTheme.badgeGreenBg,
+                                              child: const Icon(
+                                                Icons.person_rounded,
+                                                color: PanenaraTheme.primaryGreen,
+                                                size: 18,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    inv['name'] as String,
+                                                    style: GoogleFonts.schibstedGrotesk(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    '${inv['date']} • ${inv['method']}',
+                                                    style: GoogleFonts.schibstedGrotesk(
+                                                      fontSize: 11,
+                                                      color: Colors.grey.shade600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Text(
+                                              _formatRupiah(inv['amount'] as int),
+                                              style: GoogleFonts.bricolageGrotesque(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: PanenaraTheme.primaryGreen,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+
+                            // TAB 2: KELOLA LAPORAN PERKEMBANGAN PROYEK
+                            SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Form Tambah Laporan Perkembangan (untuk Petani)
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF7FAF7),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: PanenaraTheme.primaryGreen.withValues(alpha: 0.3),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Tambah Laporan Perkembangan',
+                                          style: GoogleFonts.bricolageGrotesque(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: PanenaraTheme.textDark,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        TextField(
+                                          controller: stageCtrl,
+                                          decoration: InputDecoration(
+                                            hintText: 'Tahapan (misal: Pemupukan Minggu ke-3)',
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        TextField(
+                                          controller: descCtrl,
+                                          maxLines: 2,
+                                          decoration: InputDecoration(
+                                            hintText: 'Deskripsi kondisi tanaman / progres lahan...',
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              'Progres: $reportPercent%',
+                                              style: GoogleFonts.schibstedGrotesk(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Slider(
+                                                value: reportPercent.toDouble(),
+                                                min: 10,
+                                                max: 100,
+                                                divisions: 9,
+                                                activeColor: PanenaraTheme.primaryGreen,
+                                                onChanged: (v) => setModalState(
+                                                  () => reportPercent = v.round(),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        SizedBox(
+                                          width: double.infinity,
+                                          child: ElevatedButton(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: PanenaraTheme.primaryGreen,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                            ),
+                                            onPressed: () {
+                                              if (stageCtrl.text.trim().isEmpty ||
+                                                  descCtrl.text.trim().isEmpty) {
+                                                return;
+                                              }
+                                              InvestmentStore.addProgressReport(
+                                                projectId: projectId,
+                                                stage: stageCtrl.text.trim(),
+                                                description: descCtrl.text.trim(),
+                                                progressPercent: reportPercent,
+                                              );
+                                              stageCtrl.clear();
+                                              descCtrl.clear();
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text('Laporan perkembangan berhasil ditambahkan!'),
+                                                  backgroundColor: PanenaraTheme.primaryGreen,
+                                                ),
+                                              );
+                                            },
+                                            child: const Text(
+                                              'Publikasikan Laporan',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  // Daftar Laporan Perkembangan
+                                  ...reports.map((r) {
+                                    final rep = r as Map<String, dynamic>;
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: Colors.grey.shade200),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  rep['stage'] as String,
+                                                  style: GoogleFonts.bricolageGrotesque(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: PanenaraTheme.textDark,
+                                                  ),
+                                                ),
+                                              ),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: PanenaraTheme.badgeGreenBg,
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                                child: Text(
+                                                  '${rep['progressPercent']}%',
+                                                  style: GoogleFonts.schibstedGrotesk(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: PanenaraTheme.primaryGreen,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            rep['date'] as String,
+                                            style: GoogleFonts.schibstedGrotesk(
+                                              fontSize: 10.5,
+                                              color: Colors.grey.shade500,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            rep['description'] as String,
+                                            style: GoogleFonts.schibstedGrotesk(
+                                              fontSize: 12,
+                                              color: Colors.grey.shade700,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
   }
 
   void _showFundingModal(Map<String, dynamic> project) {
@@ -333,9 +986,9 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Estimasi Bagi Hasil (${project['roi']})',
+                              'Bagi Hasil (${project['profitShareScheme']})',
                               style: GoogleFonts.schibstedGrotesk(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 color: PanenaraTheme.textDark,
                               ),
                             ),
@@ -466,13 +1119,12 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           return;
                         }
 
-                        setState(() {
-                          project['collectedAmount'] =
-                              (collectedAmount + parsedAmount)
-                                  .clamp(0, targetAmount);
-                          _totalPortofolio += parsedAmount;
-                          _activeProjectsCount += 1;
-                        });
+                        InvestmentStore.fundProject(
+                          projectId: project['id'] as String,
+                          investorName: 'Budi Santoso (Anda)',
+                          amount: parsedAmount,
+                          method: selectedPayment,
+                        );
 
                         Navigator.pop(ctx);
                         _showFundingSuccessDialog(
@@ -620,12 +1272,25 @@ class _InvestasiTabState extends State<InvestasiTab> {
 
   @override
   Widget build(BuildContext context) {
-    final visibleProjects = _filteredProjects;
-
     return Scaffold(
       backgroundColor: const Color(0xFFF3F6F2),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: PanenaraTheme.primaryGreen,
+        elevation: 3,
+        icon: const Icon(Icons.add_chart_rounded, color: Colors.white),
+        label: Text(
+          'Buat Proyek',
+          style: GoogleFonts.schibstedGrotesk(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        onPressed: _handleCreateProjectAttempt,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -657,7 +1322,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Danai proyek pertanian, panen keuntungan bersama.',
+                      'Danai proyek pertanian, pantau progres & bagi hasil bersama.',
                       style: GoogleFonts.schibstedGrotesk(
                         fontSize: 12.5,
                         color: PanenaraTheme.textSubtle,
@@ -697,30 +1362,36 @@ class _InvestasiTabState extends State<InvestasiTab> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            child: Text(
-                              _formatRupiah(_totalPortofolio),
-                              key: ValueKey(_totalPortofolio),
-                              style: GoogleFonts.bricolageGrotesque(
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                          ValueListenableBuilder<int>(
+                            valueListenable: InvestmentStore.totalPortofolio,
+                            builder: (_, total, _) => AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(
+                                _formatRupiah(total),
+                                key: ValueKey(total),
+                                style: GoogleFonts.bricolageGrotesque(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              _portfolioStat('Aktif', '$_activeProjectsCount'),
-                              _vDivider(),
-                              _portfolioStat(
-                                'Selesai',
-                                '$_completedProjectsCount',
-                              ),
-                              _vDivider(),
-                              _portfolioStat('Total ROI', '+22.3%'),
-                            ],
+                          ValueListenableBuilder<int>(
+                            valueListenable: InvestmentStore.activeCount,
+                            builder: (_, active, _) => Row(
+                              children: [
+                                _portfolioStat('Aktif', '$active'),
+                                _vDivider(),
+                                _portfolioStat(
+                                  'Selesai',
+                                  '$_completedProjectsCount',
+                                ),
+                                _vDivider(),
+                                _portfolioStat('Total ROI', '+22.3%'),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -745,49 +1416,85 @@ class _InvestasiTabState extends State<InvestasiTab> {
 
               const SizedBox(height: 16),
 
-              // Section Header
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Proyek Tersedia',
-                      style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: PanenaraTheme.textDark,
-                      ),
-                    ),
-                    Text(
-                      '${visibleProjects.length} Proyek',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
+              ValueListenableBuilder<List<Map<String, dynamic>>>(
+                valueListenable: InvestmentStore.projects,
+                builder: (_, allProjects, _) {
+                  final visibleProjects = _selectedCategory == 'Semua'
+                      ? allProjects
+                      : (_selectedCategory == 'Proyek Saya'
+                          ? allProjects.where((p) => p['isOwner'] == true).toList()
+                          : allProjects
+                              .where((p) => p['category'] == _selectedCategory)
+                              .toList());
 
-              // Project Cards
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  children: List.generate(visibleProjects.length, (i) {
-                    return FadeSlideIn(
-                      key: ValueKey('${_selectedCategory}_${visibleProjects[i]['title']}'),
-                      delayMs: (i * 55).clamp(0, 220),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _investCard(visibleProjects[i]),
+                  return Column(
+                    children: [
+                      // Section Header
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Proyek Tersedia',
+                              style: GoogleFonts.bricolageGrotesque(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                            Text(
+                              '${visibleProjects.length} Proyek',
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 12,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  }),
-                ),
+                      const SizedBox(height: 10),
+
+                      // Project Cards
+                      if (visibleProjects.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Center(
+                            child: Text(
+                              _selectedCategory == 'Proyek Saya'
+                                  ? 'Belum ada proyek yang Anda buat. Tekan "Buat Proyek" untuk memulai.'
+                                  : 'Belum ada proyek pada kategori ini.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 13,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Column(
+                            children: List.generate(visibleProjects.length, (i) {
+                              return FadeSlideIn(
+                                key: ValueKey(
+                                  '${_selectedCategory}_${visibleProjects[i]['id']}',
+                                ),
+                                delayMs: (i * 50).clamp(0, 200),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: _investCard(visibleProjects[i]),
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 84),
             ],
           ),
         ),
@@ -868,6 +1575,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
     final int collectedAmount = project['collectedAmount'] as int;
     final double progress = (collectedAmount / targetAmount).clamp(0.0, 1.0);
     final String percent = '${(progress * 100).round()}%';
+    final int investorCount = (project['investors'] as List).length;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -922,11 +1630,15 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           color: Colors.grey.shade500,
                         ),
                         const SizedBox(width: 3),
-                        Text(
-                          project['location'] as String,
-                          style: GoogleFonts.schibstedGrotesk(
-                            fontSize: 11.5,
-                            color: Colors.grey.shade500,
+                        Expanded(
+                          child: Text(
+                            project['location'] as String,
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -951,7 +1663,35 @@ class _InvestasiTabState extends State<InvestasiTab> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: PanenaraTheme.goldAccent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.pie_chart_outline_rounded,
+                  size: 14,
+                  color: Color(0xFFB56E0C),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Bagi Hasil: ${project['profitShareScheme']} • $investorCount Investor',
+                    style: GoogleFonts.schibstedGrotesk(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8C5306),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
@@ -970,32 +1710,61 @@ class _InvestasiTabState extends State<InvestasiTab> {
           const SizedBox(height: 12),
           AnimatedProgressBar(value: progress, height: 7),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 40,
-            child: ElevatedButton.icon(
-              onPressed: () => _showFundingModal(project),
-              icon: const Icon(
-                Icons.volunteer_activism_rounded,
-                size: 16,
-                color: Colors.white,
-              ),
-              label: Text(
-                'Danai Proyek',
-                style: GoogleFonts.schibstedGrotesk(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _showMonitorAndReportModal(project),
+                  icon: const Icon(Icons.insights_rounded, size: 15),
+                  label: Text(
+                    'Pantau & Laporan',
+                    style: GoogleFonts.schibstedGrotesk(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: PanenaraTheme.primaryGreen,
+                    side: BorderSide(
+                      color: PanenaraTheme.primaryGreen.withValues(alpha: 0.45),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
                 ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PanenaraTheme.primaryGreen,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showFundingModal(project),
+                    icon: const Icon(
+                      Icons.volunteer_activism_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                    label: Text(
+                      'Danai Proyek',
+                      style: GoogleFonts.schibstedGrotesk(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: PanenaraTheme.primaryGreen,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
                 ),
-                elevation: 0,
               ),
-            ),
+            ],
           ),
         ],
       ),

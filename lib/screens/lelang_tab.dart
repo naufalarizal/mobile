@@ -1,24 +1,23 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
 import '../helpers/auction_store.dart';
-import 'widgets/foto_pertanian_picker.dart';
+import '../helpers/ai_price_helper.dart';
+import 'widgets/auction_form_sheet.dart';
 import 'widgets/panenara_animated_widgets.dart';
 
 /// ============================================================================
-/// MODUL 5: PASAR LELANG KOMODITAS & ROLE-BASED ACCESS CONTROL (RBAC)
+/// MODUL 5: PASAR LELANG KOMODITAS LENGKAP (PETANI & PEMBELI)
 /// ============================================================================
-/// Mengatur hak akses peran sesuai instruksi:
-/// - Petani: BISA melakukan fitur melelang hasil tani, TIDAK BISA membeli barang lelang.
-/// - Pembeli: BISA mengikuti pelelangan (menawar/membeli), TIDAK BISA melelang barang.
-/// Menggunakan:
-/// - [TabBar] & [TabBarView] (Bab 5.2.5 Modul)
-/// - [FloatingActionButton] (Bab 4.2.2 Scaffold)
-/// - [AlertDialog] (Bab 5.2.1 Dialog)
-/// - [BottomSheet] (Bab 5.3.2 BottomSheet)
-/// - [SnackBar] (Bab 5.2.2 SnackBar)
+/// Fitur Lelang:
+/// - Petani membuat & mengelola listing hasil pertanian / lelang
+/// - Pembeli & Petani (pada lelang pengguna lain) dapat mengajukan penawaran
+/// - Menampilkan: Harga Awal, Harga Tertinggi, Jumlah Penawar, Countdown live,
+///   Riwayat Penawaran, dan Status Lelang (Berlangsung, Akan Datang, Selesai).
 /// ============================================================================
 class LelangTab extends StatefulWidget {
   const LelangTab({super.key});
@@ -29,22 +28,30 @@ class LelangTab extends StatefulWidget {
 
 class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  Timer? _countdownTimer;
+  String _searchQuery = '';
+  final TextEditingController _searchCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
+    // Timer 1 detik agar countdown lelang berjalan real-time
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _tabController.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
-  /// ── FITUR MELELANG HASIL TANI (Hanya untuk PETANI) ───────────
+  /// ── FITUR MELELANG HASIL TANI (Hanya untuk PETANI / Tamu) ───────────
   void _handleCreateAuctionAttempt() {
-    // Pengecekan Peran: Pembeli dilarang melelang barang
     if (UserSession.isPembeli) {
       showDialog(
         context: context,
@@ -86,30 +93,179 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
       return;
     }
 
-    // Jika Petani (atau belum daftar / tamu): Buka formulir melelang hasil tani
-    _showCreateAuctionModal();
+    showAuctionFormSheet(context);
   }
 
-  /// Modal formulir tambah komoditas lelang (Bab 5.3.2 BottomSheet)
-  void _showCreateAuctionModal() {
-    final titleCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController();
-    final priceCtrl = TextEditingController();
-    final locationCtrl = TextEditingController(text: 'Cianjur, Jawa Barat');
-    String? pickedFilePath;
-    String? pickedAssetPath;
+  /// ── PENGECEKAN PENAWARAN LELANG ───────────────────────────
+  /// Pembeli: BISA menawar semua lelang berlangsung.
+  /// Petani : BISA mengikuti lelang yang dibuat pengguna lain (isOwner == false),
+  ///          tetapi TIDAK BISA menawar lelang miliknya sendiri (isOwner == true).
+  void _handleBidAttempt(Map<String, dynamic> data) {
+    if (data['isOwner'] == true) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          icon: const Icon(Icons.info_outline_rounded, color: Colors.orange, size: 44),
+          title: Text(
+            'Listing Milik Anda',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.bricolageGrotesque(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: PanenaraTheme.textDark,
+            ),
+          ),
+          content: Text(
+            'Anda tidak dapat mengajukan penawaran pada lelang hasil tani milik Anda sendiri.\n\nAnda dapat mengikuti lelang yang dibuat oleh petani lain.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.schibstedGrotesk(
+              fontSize: 13,
+              color: Colors.grey.shade700,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            Center(
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: PanenaraTheme.primaryGreen,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    _showBidDialog(data);
+  }
+
+  void _showBidDialog(Map<String, dynamic> data) {
+    final int currentHighest = data['highestBidInt'] as int;
+    final int suggestedBid = currentHighest + 100000;
+    final bidCtrl = TextEditingController(text: suggestedBid.toString());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          'Ajukan Penawaran',
+          style: GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              data['title'] as String,
+              style: GoogleFonts.schibstedGrotesk(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Harga awal: ${data['startPrice']}',
+              style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            Text(
+              'Harga tertinggi saat ini: ${data['bid']} (${data['bidderCount']} penawar)',
+              style: GoogleFonts.schibstedGrotesk(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: PanenaraTheme.primaryGreen,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: bidCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                prefixText: 'Rp ',
+                hintText: 'Lebih tinggi dari ${data['bid']}',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: PanenaraTheme.primaryGreen,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () {
+              final parsed = int.tryParse(
+                    bidCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
+                  ) ??
+                  0;
+              final bidderName = UserSession.isPetani
+                  ? 'Budi Santoso (Petani)'
+                  : (UserSession.isPembeli ? 'Budi Santoso (Pembeli)' : 'Anda');
+              final err = AuctionStore.placeBid(
+                id: data['id'] as String,
+                bidderName: bidderName,
+                amountInt: parsed,
+              );
+
+              if (err != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(err, style: GoogleFonts.schibstedGrotesk(color: Colors.white)),
+                    backgroundColor: Colors.red.shade700,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                return;
+              }
+
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Tawaran ${AiPriceHelper.formatRupiah(parsed)} berhasil diajukan!',
+                    style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                  ),
+                  backgroundColor: PanenaraTheme.primaryGreen,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            child: const Text('Kirim Tawaran', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ── MODAL DETAIL LELANG, RIWAYAT PENAWARAN & KELOLA LISTING ─────────
+  void _showAuctionDetailModal(Map<String, dynamic> data) {
+    final bool isOwner = data['isOwner'] == true;
+    final String status = data['status'] as String;
+    final Color statusColor = data['statusColor'] as Color;
+    final List<dynamic> history = data['bidHistory'] as List<dynamic>;
+    final String countdown = AuctionStore.formatCountdown(
+      data['endTime'] as DateTime,
+      status,
+    );
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-          left: 20,
-          right: 20,
-          top: 20,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
         ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.only(
@@ -135,267 +291,253 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: PanenaraTheme.primaryGreen.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                  Expanded(
+                    child: Text(
+                      data['title'] as String,
+                      style: GoogleFonts.bricolageGrotesque(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: PanenaraTheme.textDark,
+                      ),
                     ),
-                    child: const Icon(Icons.add_business_rounded, color: PanenaraTheme.primaryGreen, size: 22),
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Lelang Hasil Tani Anda',
-                    style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: PanenaraTheme.textDark,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      status,
+                      style: GoogleFonts.schibstedGrotesk(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: statusColor,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
-                'Pasang komoditas hasil panen Anda agar dapat ditawar oleh pembeli.',
-                style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 16),
-
-              // 1. Nama Komoditas
-              TextField(
-                controller: titleCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Nama Komoditas (misal: Bawang Merah Brebes)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // 2. Jumlah / Berat
-              TextField(
-                controller: qtyCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Jumlah / Stok (misal: 350 Kg)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // 3. Harga Awal
-              TextField(
-                controller: priceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Harga Awal Lelang (Rp)',
-                  prefixText: 'Rp ',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // 4. Lokasi Kebun
-              TextField(
-                controller: locationCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Lokasi Kebun / Lahan',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                '${data['seller']} • ${data['location']} • ${data['qty']}',
+                style: GoogleFonts.schibstedGrotesk(
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
                 ),
               ),
               const SizedBox(height: 14),
 
-              // 5. Foto Pertanian / Hasil Tani
-              FotoPertanianPicker(
-                onPhotoChanged: (filePath, assetPath) {
-                  pickedFilePath = filePath;
-                  pickedAssetPath = assetPath;
-                },
-              ),
-              const SizedBox(height: 18),
-
-              // Tombol Pasang
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    final title = titleCtrl.text.trim();
-                    final qty = qtyCtrl.text.trim();
-                    final price = priceCtrl.text.trim();
-                    final loc = locationCtrl.text.trim();
-
-                    if (title.isEmpty || qty.isEmpty || price.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Harap lengkapi semua kolom lelang!',
-                            style: GoogleFonts.schibstedGrotesk(color: Colors.white),
-                          ),
-                          backgroundColor: Colors.red.shade700,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                      return;
-                    }
-
-                    // Tambahkan ke daftar lelang aktif (tersinkron dengan Beranda & Tab Lelang)
-                    AuctionStore.addAuction(
-                      title: title,
-                      qty: qty,
-                      startPrice: price,
-                      location: loc,
-                      imageFile: pickedFilePath,
-                      imageAsset: pickedAssetPath,
-                    );
-
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Hasil tani "$title" berhasil dilelang di pasar Panenara!',
-                          style: GoogleFonts.schibstedGrotesk(color: Colors.white),
-                        ),
-                        backgroundColor: PanenaraTheme.primaryGreen,
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                  label: Text(
-                    'Pasang Lelang Sekarang',
-                    style: GoogleFonts.schibstedGrotesk(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+              // Ringkasan Lelang: Harga Awal, Harga Tertinggi, Penawar, Countdown
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF6F8F5),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _infoColumn('Harga Awal', data['startPrice'] as String),
+                        _infoColumn('Harga Tertinggi', data['bid'] as String, highlight: true),
+                      ],
                     ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: PanenaraTheme.primaryGreen,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+                    const SizedBox(height: 10),
+                    const Divider(height: 1),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _infoColumn('Jumlah Penawar', '${data['bidderCount']} Penawar'),
+                        _infoColumn('Countdown', countdown),
+                      ],
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Riwayat Penawaran
+              Text(
+                'Riwayat Penawaran (${history.length})',
+                style: GoogleFonts.bricolageGrotesque(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: PanenaraTheme.textDark,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (history.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Belum ada penawaran masuk. Jadilah penawar pertama!',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.schibstedGrotesk(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                )
+              else
+                ...history.map((h) {
+                  final item = h as Map<String, dynamic>;
+                  final bool isTop = history.first == h;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isTop
+                          ? PanenaraTheme.badgeGreenBg
+                          : Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isTop
+                            ? PanenaraTheme.primaryGreen.withValues(alpha: 0.3)
+                            : Colors.grey.shade200,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isTop ? Icons.emoji_events_rounded : Icons.person_outline_rounded,
+                          size: 18,
+                          color: isTop ? PanenaraTheme.primaryGreen : Colors.grey.shade600,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item['bidder'] as String,
+                                style: GoogleFonts.schibstedGrotesk(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: PanenaraTheme.textDark,
+                                ),
+                              ),
+                              Text(
+                                item['time'] as String,
+                                style: GoogleFonts.schibstedGrotesk(
+                                  fontSize: 10.5,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          item['amount'] as String,
+                          style: GoogleFonts.bricolageGrotesque(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: isTop
+                                ? PanenaraTheme.primaryGreen
+                                : PanenaraTheme.textDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+
+              const SizedBox(height: 16),
+
+              // Tombol Aksi
+              if (isOwner) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          showAuctionFormSheet(context, existingAuction: data);
+                        },
+                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        label: const Text('Edit'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: PanenaraTheme.primaryGreen,
+                          side: const BorderSide(color: PanenaraTheme.primaryGreen),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (status == 'Berlangsung')
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            AuctionStore.closeAuction(data['id'] as String);
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Lelang telah ditutup.'),
+                                backgroundColor: PanenaraTheme.primaryGreen,
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.check_circle_outline, size: 16, color: Colors.white),
+                          label: const Text('Tutup', style: TextStyle(color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: PanenaraTheme.primaryGreen,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () {
+                        AuctionStore.deleteAuction(data['id'] as String);
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Listing berhasil dihapus.'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                      tooltip: 'Hapus Listing',
+                    ),
+                  ],
+                ),
+              ] else if (status == 'Berlangsung') ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _handleBidAttempt(data);
+                    },
+                    icon: const Icon(Icons.gavel_rounded, size: 18, color: Colors.white),
+                    label: Text(
+                      'Ajukan Penawaran',
+                      style: GoogleFonts.schibstedGrotesk(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: PanenaraTheme.primaryGreen,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// ── FITUR MENAWAR / MEMBELI LELANG (Hanya untuk PEMBELI) ─────
-  void _handleBidAttempt(Map<String, dynamic> data) {
-    // Pengecekan Peran: Petani dilarang membeli barang lelang
-    if (UserSession.isPetani) {
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          icon: const Icon(Icons.block_rounded, color: Colors.orange, size: 44),
-          title: Text(
-            'Khusus Akun Pembeli',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.bricolageGrotesque(
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-              color: PanenaraTheme.textDark,
-            ),
-          ),
-          content: Text(
-            'Akun Anda terdaftar sebagai Petani. Petani hanya dapat melelang hasil panen sendiri dan tidak dapat membeli/menawar barang lelang.\n\nGunakan akun Pembeli untuk membeli barang lelang.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.schibstedGrotesk(
-              fontSize: 13,
-              color: Colors.grey.shade700,
-              height: 1.4,
-            ),
-          ),
-          actions: [
-            Center(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: PanenaraTheme.primaryGreen,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
-              ),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    // Jika Pembeli (atau tamu): Buka dialog penawaran
-    final bidCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Ajukan Penawaran',
-          style: GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              data['title'] as String,
-              style: GoogleFonts.schibstedGrotesk(fontSize: 13, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Tawaran saat ini: ${data['bid']}',
-              style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: bidCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                prefixText: 'Rp ',
-                hintText: 'Masukkan nominal tawaran Anda',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: PanenaraTheme.primaryGreen,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () {
-              final newBid = bidCtrl.text.trim();
-              if (newBid.isEmpty) return;
-
-              AuctionStore.updateBid(data, newBid);
-
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Tawaran Anda sebesar Rp $newBid berhasil diajukan!',
-                    style: GoogleFonts.schibstedGrotesk(color: Colors.white),
-                  ),
-                  backgroundColor: PanenaraTheme.primaryGreen,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            child: const Text('Kirim Tawaran', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
     );
   }
@@ -404,7 +546,6 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F6F2),
-      // Floating Action Button untuk Petani memasang lelang baru
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: PanenaraTheme.primaryGreen,
         elevation: 3,
@@ -451,7 +592,6 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                           color: Colors.white,
                         ),
                       ),
-                      // Indikator peran aktif di header
                       ValueListenableBuilder<UserRole>(
                         valueListenable: UserSession.currentRole,
                         builder: (context, role, _) {
@@ -478,14 +618,14 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Tawar harga terbaik untuk komoditas petani.',
+                    'Tawar komoditas terbaik & pantau countdown secara langsung.',
                     style: GoogleFonts.schibstedGrotesk(
                       fontSize: 12.5,
                       color: PanenaraTheme.textSubtle,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // Search Bar
+                  // Search Bar aktif
                   Container(
                     height: 44,
                     decoration: BoxDecoration(
@@ -498,18 +638,27 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                       children: [
                         Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.75), size: 19),
                         const SizedBox(width: 10),
-                        Text(
-                          'Cari komoditas...',
-                          style: GoogleFonts.schibstedGrotesk(
-                            fontSize: 13,
-                            color: Colors.white.withValues(alpha: 0.65),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchCtrl,
+                            onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+                            style: GoogleFonts.schibstedGrotesk(fontSize: 13, color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: 'Cari komoditas atau lokasi...',
+                              hintStyle: GoogleFonts.schibstedGrotesk(
+                                fontSize: 13,
+                                color: Colors.white.withValues(alpha: 0.65),
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // Tab bar pill modern (Bab 5.2.5 Modul)
+                  // Tab bar pill modern
                   Container(
                     height: 40,
                     padding: const EdgeInsets.all(3),
@@ -534,12 +683,13 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                       ),
                       labelColor: Colors.white,
                       unselectedLabelColor: Colors.white.withValues(alpha: 0.65),
-                      labelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12, fontWeight: FontWeight.bold),
-                      unselectedLabelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12),
+                      labelStyle: GoogleFonts.schibstedGrotesk(fontSize: 11.5, fontWeight: FontWeight.bold),
+                      unselectedLabelStyle: GoogleFonts.schibstedGrotesk(fontSize: 11.5),
                       tabs: const [
                         Tab(text: 'Berlangsung'),
                         Tab(text: 'Akan Datang'),
                         Tab(text: 'Selesai'),
+                        Tab(text: 'Listing Saya'),
                       ],
                     ),
                   ),
@@ -547,18 +697,34 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
               ),
             ),
 
-            // Tab content (Bab 5.2.5 Modul TabBarView)
+            // Tab content
             Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  ValueListenableBuilder<List<Map<String, dynamic>>>(
-                    valueListenable: AuctionStore.activeAuctions,
-                    builder: (ctx, activeItems, _) => _buildAuctionList(activeItems),
-                  ),
-                  _buildAuctionList(_upcomingLelang),
-                  _buildAuctionList(_doneLelang),
-                ],
+              child: ValueListenableBuilder<List<Map<String, dynamic>>>(
+                valueListenable: AuctionStore.auctions,
+                builder: (ctx, allAuctions, _) {
+                  List<Map<String, dynamic>> filterBy(bool Function(Map<String, dynamic>) pred) {
+                    return allAuctions.where((item) {
+                      if (!pred(item)) return false;
+                      if (_searchQuery.isEmpty) return true;
+                      final t = (item['title'] as String).toLowerCase();
+                      final l = (item['location'] as String).toLowerCase();
+                      return t.contains(_searchQuery) || l.contains(_searchQuery);
+                    }).toList();
+                  }
+
+                  return TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildAuctionList(filterBy((a) => a['status'] == 'Berlangsung')),
+                      _buildAuctionList(filterBy((a) => a['status'] == 'Akan Datang')),
+                      _buildAuctionList(filterBy((a) => a['status'] == 'Selesai')),
+                      _buildAuctionList(
+                        filterBy((a) => a['isOwner'] == true),
+                        emptyMessage: 'Anda belum membuat listing hasil tani.\nTekan tombol "Lelang Hasil Tani" untuk mulai melelang.',
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -567,13 +733,37 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
     );
   }
 
-  Widget _buildAuctionList(List<Map<String, dynamic>> items) {
+  Widget _buildAuctionList(List<Map<String, dynamic>> items, {String? emptyMessage}) {
+    if (items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.storefront_outlined, size: 48, color: Colors.grey.shade400),
+              const SizedBox(height: 12),
+              Text(
+                emptyMessage ?? 'Belum ada lelang pada kategori ini.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.schibstedGrotesk(
+                  fontSize: 13,
+                  color: Colors.grey.shade600,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 84), // Padding bawah agar tidak tertutup FAB
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 84),
       itemCount: items.length,
       itemBuilder: (ctx, i) => FadeSlideIn(
-        delayMs: (i * 55).clamp(0, 220),
+        delayMs: (i * 45).clamp(0, 180),
         child: _lelangCard(items[i]),
       ),
     );
@@ -581,178 +771,279 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
 
   Widget _lelangCard(Map<String, dynamic> data) {
     final Color statusColor = data['statusColor'] as Color;
+    final String status = data['status'] as String;
+    final bool isOwner = data['isOwner'] == true;
+    final String countdown = AuctionStore.formatCountdown(
+      data['endTime'] as DateTime,
+      status,
+    );
+
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(
+          color: isOwner
+              ? PanenaraTheme.primaryGreen.withValues(alpha: 0.3)
+              : Colors.grey.shade100,
+        ),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.055), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.055),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: ScaleTapCard(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _showAuctionDetailModal(data),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: data['imageFile'] != null
-                    ? Image.file(
-                        File(data['imageFile'] as String),
-                        width: 58,
-                        height: 58,
-                        fit: BoxFit.cover,
-                      )
-                    : data['image'] != null
-                        ? Image.asset(
-                            data['image'] as String,
-                            width: 58,
-                            height: 58,
-                            fit: BoxFit.cover,
-                          )
-                        : Container(
-                            width: 58,
-                            height: 58,
-                            decoration: BoxDecoration(
-                              color: PanenaraTheme.badgeGreenBg,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(data['icon'] as IconData, color: PanenaraTheme.primaryGreen, size: 28),
-                          ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data['title'] as String,
-                      style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.bold,
-                        color: PanenaraTheme.textDark,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: data['imageFile'] != null
+                        ? (kIsWeb
+                            ? Image.network(
+                                data['imageFile'] as String,
+                                width: 58,
+                                height: 58,
+                                fit: BoxFit.cover,
+                              )
+                            : Image.file(
+                                File(data['imageFile'] as String),
+                                width: 58,
+                                height: 58,
+                                fit: BoxFit.cover,
+                              ))
+                        : data['image'] != null
+                            ? Image.asset(
+                                data['image'] as String,
+                                width: 58,
+                                height: 58,
+                                fit: BoxFit.cover,
+                              )
+                            : Container(
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(
+                                  color: PanenaraTheme.badgeGreenBg,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Icon(
+                                  data['icon'] as IconData,
+                                  color: PanenaraTheme.primaryGreen,
+                                  size: 28,
+                                ),
+                              ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.location_on_outlined, size: 12.5, color: Colors.grey.shade500),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            data['location'] as String,
-                            style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade500),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                data['title'] as String,
+                                style: GoogleFonts.bricolageGrotesque(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: PanenaraTheme.textDark,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isOwner)
+                              Container(
+                                margin: const EdgeInsets.only(left: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: PanenaraTheme.badgeGreenBg,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Milik Anda',
+                                  style: GoogleFonts.schibstedGrotesk(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: PanenaraTheme.primaryGreen,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Icon(Icons.location_on_outlined, size: 12.5, color: Colors.grey.shade500),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                '${data['location']} • ${data['qty']}',
+                                style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade500),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          status,
+                          style: GoogleFonts.schibstedGrotesk(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: statusColor,
                           ),
                         ),
                       ],
                     ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Strip Informasi Lengkap: Harga Awal, Harga Tertinggi, Penawar, Countdown
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7FAF7),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: _infoColumn('Harga Awal', data['startPrice'] as String),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: _infoColumn('Tertinggi', data['bid'] as String, highlight: true),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: _infoColumn('Penawar', '${data['bidderCount']}'),
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: _infoColumn('Countdown', countdown),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
+              const SizedBox(height: 12),
+
+              // Baris Tombol Aksi
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showAuctionDetailModal(data),
+                      icon: const Icon(Icons.history_rounded, size: 15),
+                      label: Text(
+                        'Riwayat (${(data['bidHistory'] as List).length})',
+                        style: GoogleFonts.schibstedGrotesk(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PanenaraTheme.primaryGreen,
+                        side: BorderSide(
+                          color: PanenaraTheme.primaryGreen.withValues(alpha: 0.4),
+                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      data['status'] as String,
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: statusColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 36,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          if (isOwner) {
+                            _showAuctionDetailModal(data);
+                          } else if (status == 'Berlangsung') {
+                            _handleBidAttempt(data);
+                          } else if (status == 'Akan Datang') {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Pengingat lelang diaktifkan!',
+                                  style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                                ),
+                                backgroundColor: Colors.orange.shade700,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          } else {
+                            _showAuctionDetailModal(data);
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isOwner
+                              ? PanenaraTheme.darkGreenBg
+                              : (status == 'Berlangsung'
+                                  ? PanenaraTheme.primaryGreen
+                                  : (status == 'Akan Datang'
+                                      ? Colors.orange.shade700
+                                      : Colors.grey.shade600)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          isOwner
+                              ? 'Kelola Listing'
+                              : (status == 'Berlangsung'
+                                  ? 'Ajukan Penawaran'
+                                  : (status == 'Akan Datang' ? 'Ingatkan Saya' : 'Lihat Hasil')),
+                          style: GoogleFonts.schibstedGrotesk(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7FAF7),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 4,
-                  child: _infoColumn('Jumlah', data['qty'] as String),
-                ),
-                Expanded(
-                  flex: 6,
-                  child: _infoColumn('Harga Awal', data['startPrice'] as String),
-                ),
-                Expanded(
-                  flex: 6,
-                  child: _infoColumn('Penawaran', data['bid'] as String, highlight: true),
-                ),
-                Expanded(
-                  flex: 4,
-                  child: _infoColumn('Waktu', data['time'] as String),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 36,
-            child: ElevatedButton(
-              onPressed: () {
-                if (data['buttonText'] == 'Ajukan Penawaran') {
-                  _handleBidAttempt(data);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Fitur pengingat lelang telah diaktifkan!',
-                        style: GoogleFonts.schibstedGrotesk(color: Colors.white),
-                      ),
-                      backgroundColor: PanenaraTheme.primaryGreen,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: data['buttonColor'] as Color,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                elevation: 0,
-              ),
-              child: Text(
-                data['buttonText'] as String,
-                style: GoogleFonts.schibstedGrotesk(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -783,62 +1074,4 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
       ],
     );
   }
-
-  final List<Map<String, dynamic>> _upcomingLelang = [
-    {
-      'title': 'Kopi Arabika Gayo Aceh',
-      'location': 'Aceh Tengah, Aceh',
-      'icon': Icons.local_cafe_rounded,
-      'status': 'Besok 09:00',
-      'statusColor': Colors.orange,
-      'qty': '50 Kg',
-      'startPrice': 'Rp 4.500.000',
-      'bid': '-',
-      'time': 'Besok',
-      'buttonText': 'Ingatkan Saya',
-      'buttonColor': Colors.orange,
-    },
-    {
-      'title': 'Durian Monthong Premium',
-      'location': 'Medan, Sumatera Utara',
-      'icon': Icons.local_florist_rounded,
-      'status': 'Lusa 10:00',
-      'statusColor': Colors.orange,
-      'qty': '30 Buah',
-      'startPrice': 'Rp 2.100.000',
-      'bid': '-',
-      'time': 'Lusa',
-      'buttonText': 'Ingatkan Saya',
-      'buttonColor': Colors.orange,
-    },
-  ];
-
-  final List<Map<String, dynamic>> _doneLelang = [
-    {
-      'title': 'Singkong Segar Lampung',
-      'location': 'Lampung Tengah, Lampung',
-      'icon': Icons.yard_rounded,
-      'status': 'Selesai',
-      'statusColor': Colors.grey,
-      'qty': '1.000 Kg',
-      'startPrice': 'Rp 1.800.000',
-      'bid': 'Rp 2.350.000',
-      'time': 'Kemarin',
-      'buttonText': 'Lihat Detail',
-      'buttonColor': Colors.grey,
-    },
-    {
-      'title': 'Pisang Cavendish Export',
-      'location': 'Lumajang, Jawa Timur',
-      'icon': Icons.local_florist_rounded,
-      'status': 'Selesai',
-      'statusColor': Colors.grey,
-      'qty': '300 Kg',
-      'startPrice': 'Rp 1.200.000',
-      'bid': 'Rp 1.650.000',
-      'time': '3 hari lalu',
-      'buttonText': 'Lihat Detail',
-      'buttonColor': Colors.grey,
-    },
-  ];
 }
