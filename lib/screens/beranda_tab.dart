@@ -5,6 +5,7 @@ import '../helpers/dummy_data_helper.dart';
 import '../helpers/user_session.dart';
 import 'daftar_petani_screen.dart';
 import 'daftar_pembeli_screen.dart';
+import 'marketplace_screen.dart';
 import 'widgets/auction_form_sheet.dart';
 import 'widgets/panenara_animated_widgets.dart';
 
@@ -597,7 +598,94 @@ class BerandaTab extends StatelessWidget {
                 },
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              // ── Banner Cepat: Jelajahi Marketplace Hasil Tani ─────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ScaleTapCard(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const MarketplaceScreen()),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: PanenaraTheme.primaryGreen.withValues(alpha: 0.2),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: PanenaraTheme.badgeGreenBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.store_mall_directory_rounded,
+                            color: PanenaraTheme.primaryGreen,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Marketplace Hasil Pertanian',
+                                style: GoogleFonts.bricolageGrotesque(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: PanenaraTheme.textDark,
+                                ),
+                              ),
+                              Text(
+                                'Belanja langsung beras, cabai, jagung & kopi segar dari petani.',
+                                style: GoogleFonts.schibstedGrotesk(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: PanenaraTheme.primaryGreen,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Belanja',
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 18),
 
               // ── Lelang Berlangsung ───────────────────────────
               _sectionHeader(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/panenara_theme.dart';
 import 'ai_price_helper.dart';
+import 'transaction_store.dart';
 
 /// ============================================================================
 /// STORE SISTEM LELANG LENGKAP (REAL-TIME STATE DENGAN VALUENOTIFIER)
@@ -267,6 +268,16 @@ class AuctionStore {
 
     updated[idx] = item;
     auctions.value = updated;
+
+    TransactionStore.addTransaction(
+      title: 'Penawaran Lelang: ${item['title']} (${item['qty']})',
+      partner: '${item['seller']} • ${item['location']}',
+      amountInt: amountInt,
+      category: 'Lelang',
+      status: 'Penawaran Tertinggi',
+      icon: Icons.gavel_rounded,
+      isIncome: false,
+    );
     return null;
   }
 

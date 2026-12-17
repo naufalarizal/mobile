@@ -28,6 +28,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
 
   final List<String> _categories = const [
     'Semua',
+    'Investasi Saya',
     'Padi',
     'Sayuran',
     'Buah',
@@ -104,8 +105,10 @@ class _InvestasiTabState extends State<InvestasiTab> {
     String selectedScheme = '60% Investor : 40% Petani';
     String selectedRoi = '15 - 18%';
     double selectedRoiMid = 0.165;
+    String selectedRisk = 'Risiko Rendah';
 
     final List<String> categories = ['Padi', 'Sayuran', 'Buah', 'Palawija'];
+    final List<String> risks = ['Risiko Rendah', 'Risiko Sedang'];
     final List<Map<String, dynamic>> schemes = [
       {'label': '60% Investor : 40% Petani', 'roi': '15 - 18%', 'mid': 0.165},
       {'label': '70% Investor : 30% Petani', 'roi': '18 - 22%', 'mid': 0.20},
@@ -365,6 +368,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                         profitShareScheme: selectedScheme,
                         roi: selectedRoi,
                         roiMid: selectedRoiMid,
+                        riskLevel: selectedRisk,
                         duration: durationCtrl.text.trim().isEmpty
                             ? '60 hari'
                             : durationCtrl.text.trim(),
@@ -572,48 +576,144 @@ class _InvestasiTabState extends State<InvestasiTab> {
                                     },
                                   ),
 
-                            // TAB 2: KELOLA LAPORAN PERKEMBANGAN PROYEK
+                            // TAB 2: KELOLA & PANTAU LAPORAN PERKEMBANGAN & HASIL PROYEK
                             SingleChildScrollView(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Form Tambah Laporan Perkembangan (untuk Petani)
+                                  // Info Risiko & Mitigasi
                                   Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF7FAF7),
-                                      borderRadius: BorderRadius.circular(14),
+                                      color: Colors.orange.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: PanenaraTheme.primaryGreen.withValues(alpha: 0.3),
+                                        color: Colors.orange.withValues(alpha: 0.25),
                                       ),
                                     ),
-                                    child: Column(
+                                    child: Row(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          'Tambah Laporan Perkembangan',
-                                          style: GoogleFonts.bricolageGrotesque(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.bold,
-                                            color: PanenaraTheme.textDark,
+                                        const Icon(
+                                          Icons.shield_outlined,
+                                          size: 18,
+                                          color: Colors.deepOrange,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                current['riskLevel'] as String? ?? 'Risiko Rendah',
+                                                style: GoogleFonts.bricolageGrotesque(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.deepOrange.shade800,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                current['riskDetail'] as String? ??
+                                                    'Didampingi tim agronomi Panenara.',
+                                                style: GoogleFonts.schibstedGrotesk(
+                                                  fontSize: 11.5,
+                                                  color: Colors.grey.shade800,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: stageCtrl,
-                                          decoration: InputDecoration(
-                                            hintText: 'Tahapan (misal: Pemupukan Minggu ke-3)',
-                                            filled: true,
-                                            fillColor: Colors.white,
-                                            border: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            contentPadding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 10,
-                                            ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+
+                                  // Laporan Hasil Proyek
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: PanenaraTheme.badgeGreenBg,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(
+                                          Icons.assessment_outlined,
+                                          size: 18,
+                                          color: PanenaraTheme.primaryGreen,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Laporan Hasil Proyek',
+                                                style: GoogleFonts.bricolageGrotesque(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: PanenaraTheme.primaryGreen,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                current['harvestOutcome'] as String? ??
+                                                    'Dalam tahap budidaya berjalan.',
+                                                style: GoogleFonts.schibstedGrotesk(
+                                                  fontSize: 11.5,
+                                                  color: PanenaraTheme.textDark,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // Form Tambah Laporan Perkembangan (Hanya untuk Petani / bukan Pembeli)
+                                  if (!UserSession.isPembeli) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF7FAF7),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: PanenaraTheme.primaryGreen.withValues(alpha: 0.3),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Tambah Laporan Perkembangan',
+                                            style: GoogleFonts.bricolageGrotesque(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: PanenaraTheme.textDark,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextField(
+                                            controller: stageCtrl,
+                                            decoration: InputDecoration(
+                                              hintText: 'Tahapan (misal: Pemupukan Minggu ke-3)',
+                                              filled: true,
+                                              fillColor: Colors.white,
+                                              border: OutlineInputBorder(
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              contentPadding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 10,
+                                              ),
+                                            ),
+                                          ),
                                         const SizedBox(height: 8),
                                         TextField(
                                           controller: descCtrl,
@@ -697,6 +797,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                                     ),
                                   ),
                                   const SizedBox(height: 14),
+                                  ],
 
                                   // Daftar Laporan Perkembangan
                                   ...reports.map((r) {
@@ -1423,9 +1524,11 @@ class _InvestasiTabState extends State<InvestasiTab> {
                       ? allProjects
                       : (_selectedCategory == 'Proyek Saya'
                           ? allProjects.where((p) => p['isOwner'] == true).toList()
-                          : allProjects
-                              .where((p) => p['category'] == _selectedCategory)
-                              .toList());
+                          : (_selectedCategory == 'Investasi Saya'
+                              ? allProjects.where((p) => p['isFundedByMe'] == true).toList()
+                              : allProjects
+                                  .where((p) => p['category'] == _selectedCategory)
+                                  .toList()));
 
                   return Column(
                     children: [
@@ -1688,6 +1791,27 @@ class _InvestasiTabState extends State<InvestasiTab> {
                     ),
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: (project['riskLevel'] as String? ?? 'Risiko Rendah')
+                            .contains('Rendah')
+                        ? Colors.green.withValues(alpha: 0.14)
+                        : Colors.orange.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    project['riskLevel'] as String? ?? 'Risiko Rendah',
+                    style: GoogleFonts.schibstedGrotesk(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: (project['riskLevel'] as String? ?? 'Risiko Rendah')
+                              .contains('Rendah')
+                          ? Colors.green.shade800
+                          : Colors.deepOrange.shade800,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1701,9 +1825,10 @@ class _InvestasiTabState extends State<InvestasiTab> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _miniStat('Target', _formatRupiah(targetAmount)),
-                _miniStat('Durasi', project['duration'] as String),
-                _miniStat('Terkumpul', percent),
+                _miniStat('Target Dana', _formatRupiah(targetAmount)),
+                _miniStat('Terkumpul', _formatRupiah(collectedAmount)),
+                _miniStat('Periode', project['duration'] as String),
+                _miniStat('Pendanaan', percent),
               ],
             ),
           ),

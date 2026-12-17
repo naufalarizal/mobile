@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../helpers/transaction_store.dart';
 import '../../theme/panenara_theme.dart';
 
 class RiwayatTransaksiScreen extends StatefulWidget {
@@ -12,79 +13,10 @@ class RiwayatTransaksiScreen extends StatefulWidget {
 class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  final List<Map<String, dynamic>> _transactions = [
-    {
-      'title': 'Lelang: Beras Premium Cianjur (250 Kg)',
-      'buyer': 'CV Berkah Pangan Nusantara',
-      'date': '08 Nov 2026, 14:20',
-      'amount': '+ Rp 3.200.000',
-      'isIncome': true,
-      'category': 'Lelang',
-      'status': 'Selesai',
-      'invoice': 'INV/20261108/PNR/0892',
-      'icon': Icons.gavel_rounded,
-    },
-    {
-      'title': 'Bagi Hasil: Padi Organik Ciherang',
-      'buyer': 'Pendanaan Panen Periode III',
-      'date': '01 Nov 2026, 10:15',
-      'amount': '+ Rp 1.850.000',
-      'isIncome': true,
-      'category': 'Investasi',
-      'status': 'Selesai',
-      'invoice': 'INV/20261101/INV/0411',
-      'icon': Icons.trending_up_rounded,
-    },
-    {
-      'title': 'Penarikan Dana ke Bank BRI',
-      'buyer': 'Rek. 0123-****-5678 (Budi Santoso)',
-      'date': '28 Okt 2026, 09:30',
-      'amount': '- Rp 2.500.000',
-      'isIncome': false,
-      'category': 'Penarikan',
-      'status': 'Berhasil',
-      'invoice': 'WD/20261028/BRI/9012',
-      'icon': Icons.account_balance_wallet_rounded,
-    },
-    {
-      'title': 'Lelang: Jagung Pipil Kering (500 Kg)',
-      'buyer': 'PT Pangan Mandiri Sejahtera',
-      'date': '15 Okt 2026, 16:45',
-      'amount': '+ Rp 1.750.000',
-      'isIncome': true,
-      'category': 'Lelang',
-      'status': 'Selesai',
-      'invoice': 'INV/20261015/PNR/0312',
-      'icon': Icons.gavel_rounded,
-    },
-    {
-      'title': 'Penarikan Dana ke Bank Mandiri',
-      'buyer': 'Rek. 1320-****-4321 (Budi Santoso)',
-      'date': '05 Okt 2026, 11:10',
-      'amount': '- Rp 1.200.000',
-      'isIncome': false,
-      'category': 'Penarikan',
-      'status': 'Berhasil',
-      'invoice': 'WD/20261005/MDR/7741',
-      'icon': Icons.account_balance_wallet_rounded,
-    },
-    {
-      'title': 'Lelang: Cabai Merah Keriting (100 Kg)',
-      'buyer': 'Restoran Sari Minang Cianjur',
-      'date': '25 Sep 2026, 13:00',
-      'amount': '+ Rp 850.000',
-      'isIncome': true,
-      'category': 'Lelang',
-      'status': 'Selesai',
-      'invoice': 'INV/20260925/PNR/0199',
-      'icon': Icons.gavel_rounded,
-    },
-  ];
-
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -234,6 +166,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> with Si
         centerTitle: true,
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           indicatorColor: PanenaraTheme.goldAccent,
           indicatorWeight: 3,
           labelColor: Colors.white,
@@ -241,28 +174,33 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> with Si
           labelStyle: GoogleFonts.schibstedGrotesk(fontSize: 12.5, fontWeight: FontWeight.bold),
           tabs: const [
             Tab(text: 'Semua'),
+            Tab(text: 'Belanja'),
             Tab(text: 'Lelang'),
             Tab(text: 'Investasi'),
             Tab(text: 'Penarikan'),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildList(null),
-          _buildList('Lelang'),
-          _buildList('Investasi'),
-          _buildList('Penarikan'),
-        ],
+      body: ValueListenableBuilder<List<Map<String, dynamic>>>(
+        valueListenable: TransactionStore.transactions,
+        builder: (_, allTx, _) => TabBarView(
+          controller: _tabController,
+          children: [
+            _buildList(allTx, null),
+            _buildList(allTx, 'Belanja'),
+            _buildList(allTx, 'Lelang'),
+            _buildList(allTx, 'Investasi'),
+            _buildList(allTx, 'Penarikan'),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildList(String? filterCategory) {
+  Widget _buildList(List<Map<String, dynamic>> allTx, String? filterCategory) {
     final list = filterCategory == null
-        ? _transactions
-        : _transactions.where((t) => t['category'] == filterCategory).toList();
+        ? allTx
+        : allTx.where((t) => t['category'] == filterCategory).toList();
 
     if (list.isEmpty) {
       return Center(
