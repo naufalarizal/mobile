@@ -2,22 +2,29 @@ import 'package:flutter/material.dart';
 import 'ai_price_helper.dart';
 
 /// ============================================================================
-/// STORE RIWAYAT TRANSAKSI, LELANG, BELANJA MARKETPLACE & INVESTASI
+/// STORE RIWAYAT TRANSAKSI, BIAYA ADMIN PANENARA & SALDO PANENARA
 /// ============================================================================
 /// Mencatat seluruh aktivitas transaksi pengguna secara real-time:
-/// - Pembelian langsung hasil pertanian di Marketplace
-/// - Penawaran / transaksi pada Pasar Lelang
-/// - Pendanaan proyek Investasi pertanian
-/// - Penarikan dana
+/// - Biaya administrasi tetap Rp5.000 pada setiap transaksi pembeli
+/// - Biaya admin dicatat terpisah dan masuk ke [totalAdminRevenue] Panenara
+///   tanpa mengurangi nominal yang diterima petani atau dana investasi
+/// - Saldo Panenara dikelola di [saldoPanenara].
 /// ============================================================================
 class TransactionStore {
+  static const int fixedAdminFee = 5000;
+
+  static final ValueNotifier<int> saldoPanenara = ValueNotifier<int>(15000000);
+  static final ValueNotifier<int> totalAdminRevenue = ValueNotifier<int>(15000);
+
   static final ValueNotifier<List<Map<String, dynamic>>> transactions =
       ValueNotifier<List<Map<String, dynamic>>>([
     {
       'title': 'Lelang: Beras Premium Cianjur (250 Kg)',
       'buyer': 'Poktan Sari Tani • Penawaran Masuk',
       'date': '08 Nov 2026, 14:20',
-      'amount': 'Rp 3.200.000',
+      'amount': '- Rp 3.205.000',
+      'baseAmount': 'Rp 3.200.000',
+      'adminFee': 'Rp 5.000',
       'isIncome': false,
       'category': 'Lelang',
       'status': 'Selesai',
@@ -29,6 +36,8 @@ class TransactionStore {
       'buyer': 'Poktan Tani Makmur Subang (ROI 14-16%)',
       'date': '01 Nov 2026, 10:15',
       'amount': '+ Rp 1.850.000',
+      'baseAmount': 'Rp 1.850.000',
+      'adminFee': 'Rp 0',
       'isIncome': true,
       'category': 'Investasi',
       'status': 'Bagi Hasil Selesai',
@@ -39,7 +48,9 @@ class TransactionStore {
       'title': 'Belanja Tani: Cabai Merah Keriting (10 Kg)',
       'buyer': 'Pak Slamet Riyadi • Temanggung',
       'date': '30 Okt 2026, 16:05',
-      'amount': '- Rp 380.000',
+      'amount': '- Rp 385.000',
+      'baseAmount': 'Rp 380.000',
+      'adminFee': 'Rp 5.000',
       'isIncome': false,
       'category': 'Belanja',
       'status': 'Dikirim',
@@ -51,6 +62,8 @@ class TransactionStore {
       'buyer': 'Rek. 0123-****-5678 (Budi Santoso)',
       'date': '28 Okt 2026, 09:30',
       'amount': '- Rp 2.500.000',
+      'baseAmount': 'Rp 2.500.000',
+      'adminFee': 'Rp 0',
       'isIncome': false,
       'category': 'Penarikan',
       'status': 'Berhasil',
@@ -58,21 +71,12 @@ class TransactionStore {
       'icon': Icons.account_balance_wallet_rounded,
     },
     {
-      'title': 'Lelang: Jagung Pipil Kering (500 Kg)',
-      'buyer': 'Kelompok Tani Makmur • Grobogan',
-      'date': '15 Okt 2026, 16:45',
-      'amount': '- Rp 1.750.000',
-      'isIncome': false,
-      'category': 'Lelang',
-      'status': 'Menang Lelang',
-      'invoice': 'INV/20261015/PNR/0312',
-      'icon': Icons.gavel_rounded,
-    },
-    {
       'title': 'Investasi: Melon Golden Alisha',
       'buyer': 'Greenhouse Tani Sejahtera (Tenor 65 hari)',
       'date': '05 Okt 2026, 11:10',
-      'amount': '- Rp 2.500.000',
+      'amount': '- Rp 2.505.000',
+      'baseAmount': 'Rp 2.500.000',
+      'adminFee': 'Rp 5.000',
       'isIncome': false,
       'category': 'Investasi',
       'status': 'Aktif Berjalan',
@@ -89,7 +93,10 @@ class TransactionStore {
     required String status,
     required IconData icon,
     bool isIncome = false,
+    int adminFeeInt = 0,
+    String paymentMethod = 'Saldo Panenara',
   }) {
+    final totalInt = amountInt + adminFeeInt;
     final prefix = isIncome ? '+ ' : '- ';
     final code = category == 'Investasi'
         ? 'INV'
@@ -97,12 +104,22 @@ class TransactionStore {
             ? 'AUC'
             : (category == 'Belanja' ? 'MKT' : 'WD'));
     final ts = DateTime.now().millisecondsSinceEpoch.toString().substring(7);
+
+    if (adminFeeInt > 0) {
+      totalAdminRevenue.value += adminFeeInt;
+    }
+    if (!isIncome && paymentMethod == 'Saldo Panenara') {
+      saldoPanenara.value = (saldoPanenara.value - totalInt).clamp(0, 999999999);
+    }
+
     final updated = List<Map<String, dynamic>>.from(transactions.value);
     updated.insert(0, {
       'title': title,
       'buyer': partner,
       'date': 'Hari ini, Baru saja',
-      'amount': '$prefix${AiPriceHelper.formatRupiah(amountInt)}',
+      'amount': '$prefix${AiPriceHelper.formatRupiah(totalInt)}',
+      'baseAmount': AiPriceHelper.formatRupiah(amountInt),
+      'adminFee': AiPriceHelper.formatRupiah(adminFeeInt),
       'isIncome': isIncome,
       'category': category,
       'status': status,

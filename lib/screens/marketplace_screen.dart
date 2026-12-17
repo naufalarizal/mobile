@@ -4,6 +4,7 @@ import '../helpers/ai_price_helper.dart';
 import '../helpers/transaction_store.dart';
 import '../theme/panenara_theme.dart';
 import 'widgets/panenara_animated_widgets.dart';
+import 'widgets/qris_payment_dialog.dart';
 
 /// ============================================================================
 /// MARKETPLACE HASIL PERTANIAN (JELAJAHI & BELI LANGSUNG)
@@ -136,9 +137,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     String selectedPayment = 'Saldo Panenara';
     final List<String> paymentMethods = [
       'Saldo Panenara',
-      'Transfer Bank (VA)',
-      'QRIS / E-Wallet',
+      'QRIS',
     ];
+    const int adminFee = TransactionStore.fixedAdminFee;
 
     showModalBottomSheet(
       context: context,
@@ -276,6 +277,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   const SizedBox(height: 8),
                   ...paymentMethods.map((method) {
                     final isSelected = selectedPayment == method;
+                    final isSaldo = method == 'Saldo Panenara';
                     return InkWell(
                       onTap: () => setModalState(() => selectedPayment = method),
                       borderRadius: BorderRadius.circular(10),
@@ -305,11 +307,35 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                               size: 19,
                             ),
                             const SizedBox(width: 10),
-                            Text(
-                              method,
-                              style: GoogleFonts.schibstedGrotesk(
-                                fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            Icon(
+                              isSaldo
+                                  ? Icons.account_balance_wallet_rounded
+                                  : Icons.qr_code_2_rounded,
+                              color: PanenaraTheme.primaryGreen,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    method,
+                                    style: GoogleFonts.schibstedGrotesk(
+                                      fontSize: 13,
+                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                    ),
+                                  ),
+                                  Text(
+                                    isSaldo
+                                        ? 'Saldo tersedia: ${AiPriceHelper.formatRupiah(TransactionStore.saldoPanenara.value)}'
+                                        : 'Bayar instan via scan kode QRIS',
+                                    style: GoogleFonts.schibstedGrotesk(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -319,31 +345,77 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   }),
                   const SizedBox(height: 10),
 
-                  // Total & Tombol Bayar
+                  // Rincian Biaya Sebelum Konfirmasi
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: PanenaraTheme.badgeGreenBg,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Column(
                       children: [
-                        Text(
-                          'Total Pembayaran',
-                          style: GoogleFonts.schibstedGrotesk(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: PanenaraTheme.textDark,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Nominal belanja',
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 12,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                            Text(
+                              AiPriceHelper.formatRupiah(totalPrice),
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          AiPriceHelper.formatRupiah(totalPrice),
-                          style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: PanenaraTheme.primaryGreen,
-                          ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Biaya admin',
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 12,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                            Text(
+                              AiPriceHelper.formatRupiah(adminFee),
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Total pembayaran',
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: PanenaraTheme.textDark,
+                              ),
+                            ),
+                            Text(
+                              AiPriceHelper.formatRupiah(totalPrice + adminFee),
+                              style: GoogleFonts.bricolageGrotesque(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: PanenaraTheme.primaryGreen,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -359,7 +431,33 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      onPressed: () {
+                      onPressed: () async {
+                        final int totalToPay = totalPrice + adminFee;
+                        if (selectedPayment == 'Saldo Panenara') {
+                          if (TransactionStore.saldoPanenara.value < totalToPay) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Saldo Panenara tidak mencukupi (Butuh ${AiPriceHelper.formatRupiah(totalToPay)}).',
+                                  style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                                ),
+                                backgroundColor: Colors.red.shade700,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
+                        } else if (selectedPayment == 'QRIS') {
+                          final paid = await showQrisPaymentDialog(
+                            context,
+                            title: 'Belanja ${product['title']} ($qty ${product['unit']})',
+                            baseAmount: totalPrice,
+                            adminFee: adminFee,
+                          );
+                          if (!paid) return;
+                        }
+
+                        if (!mounted) return;
                         setState(() {
                           product['stockKg'] = (maxStock - qty).clamp(0, maxStock);
                           product['sold'] = (product['sold'] as int) + 1;
@@ -369,13 +467,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                           title: 'Belanja Tani: ${product['title']} ($qty ${product['unit']})',
                           partner: '${product['farmer']} • $selectedPayment',
                           amountInt: totalPrice,
+                          adminFeeInt: adminFee,
+                          paymentMethod: selectedPayment,
                           category: 'Belanja',
                           status: 'Pesanan Diproses',
                           icon: Icons.shopping_bag_rounded,
                           isIncome: false,
                         );
 
-                        Navigator.pop(ctx);
+                        if (ctx.mounted) Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -389,7 +489,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       },
                       icon: const Icon(Icons.shopping_cart_checkout_rounded, color: Colors.white, size: 18),
                       label: Text(
-                        'Beli Sekarang',
+                        selectedPayment == 'QRIS' ? 'Bayar via QRIS' : 'Beli Sekarang',
                         style: GoogleFonts.schibstedGrotesk(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,

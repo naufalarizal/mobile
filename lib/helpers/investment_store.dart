@@ -304,6 +304,8 @@ class InvestmentStore {
       title: 'Investasi: ${item['title']}',
       partner: '${item['farmer']} • $method',
       amountInt: amount,
+      adminFeeInt: TransactionStore.fixedAdminFee,
+      paymentMethod: method,
       category: 'Investasi',
       status: 'Pendanaan Berhasil',
       icon: Icons.volunteer_activism_rounded,

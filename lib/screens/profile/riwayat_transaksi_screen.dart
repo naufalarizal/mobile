@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../helpers/ai_price_helper.dart';
 import '../../helpers/transaction_store.dart';
 import '../../theme/panenara_theme.dart';
 
@@ -90,8 +91,14 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> with Si
                   _invoiceRow('Waktu Transaksi', item['date'] as String),
                   const Divider(height: 16),
                   _invoiceRow('Metode', item['category'] == 'Penarikan' ? 'Transfer Bank' : 'Panenara Escrow'),
+                  if (item['baseAmount'] != null) ...[
+                    const Divider(height: 16),
+                    _invoiceRow('Nominal Transaksi', item['baseAmount'] as String),
+                    const Divider(height: 16),
+                    _invoiceRow('Biaya Admin Panenara', item['adminFee'] as String? ?? 'Rp 0'),
+                  ],
                   const Divider(height: 16),
-                  _invoiceRow('Total Nominal', item['amount'] as String, isHighlight: true, isIncome: item['isIncome'] as bool),
+                  _invoiceRow('Total Pembayaran', item['amount'] as String, isHighlight: true, isIncome: item['isIncome'] as bool),
                 ],
               ),
             ),
@@ -181,18 +188,53 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> with Si
           ],
         ),
       ),
-      body: ValueListenableBuilder<List<Map<String, dynamic>>>(
-        valueListenable: TransactionStore.transactions,
-        builder: (_, allTx, _) => TabBarView(
-          controller: _tabController,
-          children: [
-            _buildList(allTx, null),
-            _buildList(allTx, 'Belanja'),
-            _buildList(allTx, 'Lelang'),
-            _buildList(allTx, 'Investasi'),
-            _buildList(allTx, 'Penarikan'),
-          ],
-        ),
+      body: Column(
+        children: [
+          ValueListenableBuilder<int>(
+            valueListenable: TransactionStore.totalAdminRevenue,
+            builder: (_, adminRev, _) => Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: PanenaraTheme.primaryGreen.withValues(alpha: 0.2)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.admin_panel_settings_rounded, color: PanenaraTheme.primaryGreen, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Pendapatan Administrasi Panenara',
+                      style: GoogleFonts.schibstedGrotesk(fontSize: 12, fontWeight: FontWeight.w600, color: PanenaraTheme.textDark),
+                    ),
+                  ),
+                  Text(
+                    AiPriceHelper.formatRupiah(adminRev),
+                    style: GoogleFonts.bricolageGrotesque(fontSize: 14, fontWeight: FontWeight.bold, color: PanenaraTheme.primaryGreen),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ValueListenableBuilder<List<Map<String, dynamic>>>(
+              valueListenable: TransactionStore.transactions,
+              builder: (_, allTx, _) => TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildList(allTx, null),
+                  _buildList(allTx, 'Belanja'),
+                  _buildList(allTx, 'Lelang'),
+                  _buildList(allTx, 'Investasi'),
+                  _buildList(allTx, 'Penarikan'),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

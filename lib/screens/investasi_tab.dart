@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../helpers/investment_store.dart';
+import '../helpers/transaction_store.dart';
 import '../helpers/user_session.dart';
 import '../theme/panenara_theme.dart';
 import 'widgets/panenara_animated_widgets.dart';
+import 'widgets/qris_payment_dialog.dart';
 
 /// ============================================================================
 /// MODUL 5: INVESTASI PERTANIAN & MANAJEMEN PROYEK PETANI
@@ -919,9 +921,9 @@ class _InvestasiTabState extends State<InvestasiTab> {
     final List<int> quickAmounts = [500000, 1000000, 2500000, 5000000];
     final List<String> paymentMethods = [
       'Saldo Panenara',
-      'Transfer Bank (VA)',
-      'QRIS / E-Wallet',
+      'QRIS',
     ];
+    const int adminFee = TransactionStore.fixedAdminFee;
 
     final int targetAmount = project['targetAmount'] as int;
     final int collectedAmount = project['collectedAmount'] as int;
@@ -1158,7 +1160,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Metode Pembayaran
+                  // Metode Pembayaran (Hanya Saldo Panenara & QRIS)
                   Text(
                     'Metode Pembayaran',
                     style: GoogleFonts.schibstedGrotesk(
@@ -1170,6 +1172,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                   const SizedBox(height: 8),
                   ...paymentMethods.map((method) {
                     final bool isSelected = selectedPayment == method;
+                    final bool isSaldo = method == 'Saldo Panenara';
                     return InkWell(
                       onTap: () => setModalState(() => selectedPayment = method),
                       borderRadius: BorderRadius.circular(10),
@@ -1202,14 +1205,38 @@ class _InvestasiTabState extends State<InvestasiTab> {
                               size: 20,
                             ),
                             const SizedBox(width: 10),
-                            Text(
-                              method,
-                              style: GoogleFonts.schibstedGrotesk(
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: PanenaraTheme.textDark,
+                            Icon(
+                              isSaldo
+                                  ? Icons.account_balance_wallet_rounded
+                                  : Icons.qr_code_2_rounded,
+                              color: PanenaraTheme.primaryGreen,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    method,
+                                    style: GoogleFonts.schibstedGrotesk(
+                                      fontSize: 13,
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                      color: PanenaraTheme.textDark,
+                                    ),
+                                  ),
+                                  Text(
+                                    isSaldo
+                                        ? 'Saldo tersedia: ${_formatRupiah(TransactionStore.saldoPanenara.value)}'
+                                        : 'Bayar instan via scan kode QRIS',
+                                    style: GoogleFonts.schibstedGrotesk(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1217,7 +1244,31 @@ class _InvestasiTabState extends State<InvestasiTab> {
                       ),
                     );
                   }),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+
+                  // Rincian Biaya Sebelum Konfirmasi
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6F8F5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      children: [
+                        _dialogRow('Nominal investasi', _formatRupiah(parsedAmount)),
+                        const SizedBox(height: 4),
+                        _dialogRow('Biaya admin', _formatRupiah(adminFee)),
+                        const Divider(height: 12),
+                        _dialogRow(
+                          'Total pembayaran',
+                          _formatRupiah(parsedAmount + adminFee),
+                          highlight: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
                   // Tombol Konfirmasi Pendanaan
                   SizedBox(
@@ -1231,7 +1282,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                         ),
                         elevation: 0,
                       ),
-                      onPressed: () {
+                      onPressed: () async {
                         if (parsedAmount < 100000) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -1248,6 +1299,32 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           return;
                         }
 
+                        final int totalToPay = parsedAmount + adminFee;
+                        if (selectedPayment == 'Saldo Panenara') {
+                          if (TransactionStore.saldoPanenara.value < totalToPay) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Saldo Panenara tidak mencukupi (Butuh ${_formatRupiah(totalToPay)}).',
+                                  style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                                ),
+                                backgroundColor: Colors.red.shade700,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
+                        } else if (selectedPayment == 'QRIS') {
+                          final paid = await showQrisPaymentDialog(
+                            context,
+                            title: 'Pendanaan ${project['title']}',
+                            baseAmount: parsedAmount,
+                            adminFee: adminFee,
+                          );
+                          if (!paid) return;
+                        }
+
+                        if (!mounted) return;
                         InvestmentStore.fundProject(
                           projectId: project['id'] as String,
                           investorName: 'Budi Santoso (Anda)',
@@ -1255,17 +1332,20 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           method: selectedPayment,
                         );
 
-                        Navigator.pop(ctx);
+                        if (ctx.mounted) Navigator.pop(ctx);
                         _showFundingSuccessDialog(
                           projectTitle: project['title'] as String,
                           amount: parsedAmount,
+                          adminFee: adminFee,
                           paymentMethod: selectedPayment,
                           duration: project['duration'] as String,
                           estimatedTotal: estimatedTotal,
                         );
                       },
                       child: Text(
-                        'Konfirmasi Pendanaan',
+                        selectedPayment == 'QRIS'
+                            ? 'Lanjut Bayar via QRIS'
+                            : 'Konfirmasi Pendanaan',
                         style: GoogleFonts.schibstedGrotesk(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -1286,6 +1366,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
   void _showFundingSuccessDialog({
     required String projectTitle,
     required int amount,
+    required int adminFee,
     required String paymentMethod,
     required String duration,
     required int estimatedTotal,
@@ -1336,8 +1417,12 @@ class _InvestasiTabState extends State<InvestasiTab> {
               ),
               child: Column(
                 children: [
-                  _dialogRow('Dana Investasi', _formatRupiah(amount)),
+                  _dialogRow('Nominal investasi', _formatRupiah(amount)),
                   const SizedBox(height: 6),
+                  _dialogRow('Biaya admin', _formatRupiah(adminFee)),
+                  const SizedBox(height: 6),
+                  _dialogRow('Total pembayaran', _formatRupiah(amount + adminFee), highlight: true),
+                  const Divider(height: 12),
                   _dialogRow('Pembayaran', paymentMethod),
                   const SizedBox(height: 6),
                   _dialogRow('Estimasi Panen', duration),

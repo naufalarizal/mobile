@@ -273,6 +273,7 @@ class AuctionStore {
       title: 'Penawaran Lelang: ${item['title']} (${item['qty']})',
       partner: '${item['seller']} • ${item['location']}',
       amountInt: amountInt,
+      adminFeeInt: TransactionStore.fixedAdminFee,
       category: 'Lelang',
       status: 'Penawaran Tertinggi',
       icon: Icons.gavel_rounded,

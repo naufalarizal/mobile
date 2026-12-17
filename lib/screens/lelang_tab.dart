@@ -7,8 +7,10 @@ import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
 import '../helpers/auction_store.dart';
 import '../helpers/ai_price_helper.dart';
+import '../helpers/transaction_store.dart';
 import 'widgets/auction_form_sheet.dart';
 import 'widgets/panenara_animated_widgets.dart';
+import 'widgets/qris_payment_dialog.dart';
 
 /// ============================================================================
 /// MODUL 5: PASAR LELANG KOMODITAS LENGKAP (PETANI & PEMBELI)
@@ -149,99 +151,215 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
     final int currentHighest = data['highestBidInt'] as int;
     final int suggestedBid = currentHighest + 100000;
     final bidCtrl = TextEditingController(text: suggestedBid.toString());
+    String selectedPayment = 'Saldo Panenara';
+    const int adminFee = TransactionStore.fixedAdminFee;
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text(
-          'Ajukan Penawaran',
-          style: GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              data['title'] as String,
-              style: GoogleFonts.schibstedGrotesk(fontSize: 14, fontWeight: FontWeight.bold),
+      builder: (ctx) => StatefulBuilder(
+        builder: (dlgCtx, setDlgState) {
+          final parsed = int.tryParse(
+                bidCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
+              ) ??
+              0;
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(
+              'Ajukan Penawaran',
+              style: GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Harga awal: ${data['startPrice']}',
-              style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
-            ),
-            Text(
-              'Harga tertinggi saat ini: ${data['bid']} (${data['bidderCount']} penawar)',
-              style: GoogleFonts.schibstedGrotesk(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: PanenaraTheme.primaryGreen,
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    data['title'] as String,
+                    style: GoogleFonts.schibstedGrotesk(fontSize: 14, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Harga awal: ${data['startPrice']}',
+                    style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  Text(
+                    'Harga tertinggi saat ini: ${data['bid']} (${data['bidderCount']} penawar)',
+                    style: GoogleFonts.schibstedGrotesk(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PanenaraTheme.primaryGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: bidCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setDlgState(() {}),
+                    decoration: InputDecoration(
+                      prefixText: 'Rp ',
+                      hintText: 'Lebih tinggi dari ${data['bid']}',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Metode Pembayaran',
+                    style: GoogleFonts.schibstedGrotesk(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: ['Saldo Panenara', 'QRIS'].map((method) {
+                      final isSel = selectedPayment == method;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setDlgState(() => selectedPayment = method),
+                          child: Container(
+                            margin: EdgeInsets.only(right: method == 'Saldo Panenara' ? 8 : 0),
+                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: isSel
+                                  ? PanenaraTheme.primaryGreen.withValues(alpha: 0.1)
+                                  : Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isSel ? PanenaraTheme.primaryGreen : Colors.grey.shade300,
+                              ),
+                            ),
+                            child: Text(
+                              method,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.schibstedGrotesk(
+                                fontSize: 11.5,
+                                fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                                color: isSel ? PanenaraTheme.primaryGreen : PanenaraTheme.textDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6F8F5),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Nominal penawaran', style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade600)),
+                            Text(AiPriceHelper.formatRupiah(parsed), style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Biaya admin', style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, color: Colors.grey.shade600)),
+                            Text(AiPriceHelper.formatRupiah(adminFee), style: GoogleFonts.schibstedGrotesk(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        const Divider(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Total pembayaran', style: GoogleFonts.schibstedGrotesk(fontSize: 12, fontWeight: FontWeight.bold)),
+                            Text(
+                              AiPriceHelper.formatRupiah(parsed + adminFee),
+                              style: GoogleFonts.bricolageGrotesque(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: PanenaraTheme.primaryGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: bidCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                prefixText: 'Rp ',
-                hintText: 'Lebih tinggi dari ${data['bid']}',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Batal'),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: PanenaraTheme.primaryGreen,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              final parsed = int.tryParse(
-                    bidCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
-                  ) ??
-                  0;
-              final bidderName = UserSession.isPetani
-                  ? 'Budi Santoso (Petani)'
-                  : (UserSession.isPembeli ? 'Budi Santoso (Pembeli)' : 'Anda');
-              final err = AuctionStore.placeBid(
-                id: data['id'] as String,
-                bidderName: bidderName,
-                amountInt: parsed,
-              );
-
-              if (err != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(err, style: GoogleFonts.schibstedGrotesk(color: Colors.white)),
-                    backgroundColor: Colors.red.shade700,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                return;
-              }
-
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Tawaran ${AiPriceHelper.formatRupiah(parsed)} berhasil diajukan!',
-                    style: GoogleFonts.schibstedGrotesk(color: Colors.white),
-                  ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
                   backgroundColor: PanenaraTheme.primaryGreen,
-                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-              );
-            },
-            child: const Text('Kirim Tawaran', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+                onPressed: () async {
+                  if (parsed <= currentHighest) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Penawaran harus lebih tinggi dari ${AiPriceHelper.formatRupiah(currentHighest)}.',
+                          style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                        ),
+                        backgroundColor: Colors.red.shade700,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                    return;
+                  }
+
+                  if (selectedPayment == 'QRIS') {
+                    final paid = await showQrisPaymentDialog(
+                      context,
+                      title: 'Penawaran ${data['title']}',
+                      baseAmount: parsed,
+                      adminFee: adminFee,
+                    );
+                    if (!paid) return;
+                  }
+
+                  final bidderName = UserSession.isPetani
+                      ? 'Budi Santoso (Petani)'
+                      : (UserSession.isPembeli ? 'Budi Santoso (Pembeli)' : 'Anda');
+                  final err = AuctionStore.placeBid(
+                    id: data['id'] as String,
+                    bidderName: bidderName,
+                    amountInt: parsed,
+                  );
+
+                  if (!mounted) return;
+                  if (err != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(err, style: GoogleFonts.schibstedGrotesk(color: Colors.white)),
+                        backgroundColor: Colors.red.shade700,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                    return;
+                  }
+
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Tawaran ${AiPriceHelper.formatRupiah(parsed)} berhasil diajukan!',
+                        style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                      ),
+                      backgroundColor: PanenaraTheme.primaryGreen,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                child: const Text('Kirim Tawaran', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
