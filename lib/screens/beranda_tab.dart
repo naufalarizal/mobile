@@ -193,8 +193,14 @@ class BerandaTab extends StatelessWidget {
     );
   }
 
-  /// Memungkinkan Pembeli maupun Petani mengikuti lelang pengguna lain.
+  /// Memungkinkan Pembeli maupun Petani terdaftar mengikuti lelang pengguna lain.
   void _handleBidAttempt(BuildContext context, String title, String currentBid) {
+    if (!UserSession.ensureRegistered(
+      context,
+      actionLabel: 'mengajukan penawaran lelang',
+    )) {
+      return;
+    }
     _showBidDialog(context, title, currentBid);
   }
 

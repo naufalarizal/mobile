@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../helpers/ai_price_helper.dart';
 import '../helpers/transaction_store.dart';
+import '../helpers/user_session.dart';
 import '../theme/panenara_theme.dart';
 import 'widgets/panenara_animated_widgets.dart';
 import 'widgets/qris_payment_dialog.dart';
@@ -131,6 +132,12 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   }
 
   void _showBuySheet(Map<String, dynamic> product) {
+    if (!UserSession.ensureRegistered(
+      context,
+      actionLabel: 'membeli hasil pertanian',
+    )) {
+      return;
+    }
     int qty = 5;
     final int pricePerKg = product['pricePerKg'] as int;
     final int maxStock = product['stockKg'] as int;

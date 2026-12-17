@@ -54,6 +54,12 @@ class _InvestasiTabState extends State<InvestasiTab> {
 
   /// ── BUAT PROYEK INVESTASI PERTANIAN (KHUSUS PETANI) ──────────────────
   void _handleCreateProjectAttempt() {
+    if (!UserSession.ensureRegistered(
+      context,
+      actionLabel: 'membuat proyek investasi pertanian',
+    )) {
+      return;
+    }
     if (UserSession.isPembeli) {
       showDialog(
         context: context,
@@ -706,8 +712,8 @@ class _InvestasiTabState extends State<InvestasiTab> {
                                   ),
                                   const SizedBox(height: 12),
 
-                                  // Form Tambah Laporan Perkembangan (Hanya untuk Petani / bukan Pembeli)
-                                  if (!UserSession.isPembeli) ...[
+                                  // Form Tambah Laporan Perkembangan (Hanya untuk Petani terdaftar)
+                                  if (UserSession.isPetani) ...[
                                     Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
@@ -915,6 +921,12 @@ class _InvestasiTabState extends State<InvestasiTab> {
   }
 
   void _showFundingModal(Map<String, dynamic> project) {
+    if (!UserSession.ensureRegistered(
+      context,
+      actionLabel: 'mendanai proyek pertanian',
+    )) {
+      return;
+    }
     int selectedAmount = 1000000;
     final amountCtrl = TextEditingController(text: '1000000');
     String selectedPayment = 'Saldo Panenara';
@@ -1935,13 +1947,31 @@ class _InvestasiTabState extends State<InvestasiTab> {
               color: const Color(0xFFF7FAF7),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
               children: [
-                _miniStat('Target Dana', _formatRupiah(targetAmount)),
-                _miniStat('Terkumpul', _formatRupiah(collectedAmount)),
-                _miniStat('Periode', project['duration'] as String),
-                _miniStat('Pendanaan', percent),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _miniStat('Target Dana', _formatRupiah(targetAmount)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _miniStat('Terkumpul', _formatRupiah(collectedAmount)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _miniStat('Periode', project['duration'] as String),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _miniStat('Pendanaan', percent),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -1951,25 +1981,32 @@ class _InvestasiTabState extends State<InvestasiTab> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _showMonitorAndReportModal(project),
-                  icon: const Icon(Icons.insights_rounded, size: 15),
-                  label: Text(
-                    'Pantau & Laporan',
-                    style: GoogleFonts.schibstedGrotesk(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showMonitorAndReportModal(project),
+                    icon: const Icon(Icons.insights_rounded, size: 15),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Pantau & Laporan',
+                        maxLines: 1,
+                        style: GoogleFonts.schibstedGrotesk(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: PanenaraTheme.primaryGreen,
-                    side: BorderSide(
-                      color: PanenaraTheme.primaryGreen.withValues(alpha: 0.45),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: PanenaraTheme.primaryGreen,
+                      side: BorderSide(
+                        color: PanenaraTheme.primaryGreen.withValues(alpha: 0.45),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                 ),
               ),
@@ -1984,12 +2021,16 @@ class _InvestasiTabState extends State<InvestasiTab> {
                       size: 16,
                       color: Colors.white,
                     ),
-                    label: Text(
-                      'Danai Proyek',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Danai Proyek',
+                        maxLines: 1,
+                        style: GoogleFonts.schibstedGrotesk(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
@@ -1997,6 +2038,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       elevation: 0,
                     ),
                   ),

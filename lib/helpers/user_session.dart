@@ -50,4 +50,51 @@ class UserSession {
         return 'Pengguna Umum';
     }
   }
+
+  /// Memastikan pengguna sudah mendaftar sebagai Petani atau Pembeli
+  /// sebelum melakukan transaksi/aksi. Jika masih [guest], tampilkan dialog
+  /// mode lihat saja (read-only).
+  static bool ensureRegistered(
+    BuildContext context, {
+    required String actionLabel,
+  }) {
+    if (!isGuest) return true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        icon: const Icon(Icons.visibility_outlined, color: Colors.orange, size: 42),
+        title: const Text(
+          'Mode Lihat Saja',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        content: Text(
+          'Saat ini Anda hanya dapat melihat fitur aplikasi.\n\nSilakan daftar sebagai Petani atau Pembeli di halaman Beranda terlebih dahulu untuk dapat $actionLabel.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            color: Colors.grey.shade700,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          Center(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF258149),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
+            ),
+          ),
+        ],
+      ),
+    );
+    return false;
+  }
 }

@@ -52,8 +52,14 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  /// ── FITUR MELELANG HASIL TANI (Hanya untuk PETANI / Tamu) ───────────
+  /// ── FITUR MELELANG HASIL TANI (Hanya untuk PETANI terdaftar) ───────────
   void _handleCreateAuctionAttempt() {
+    if (!UserSession.ensureRegistered(
+      context,
+      actionLabel: 'membuat lelang hasil tani',
+    )) {
+      return;
+    }
     if (UserSession.isPembeli) {
       showDialog(
         context: context,
@@ -103,6 +109,12 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
   /// Petani : BISA mengikuti lelang yang dibuat pengguna lain (isOwner == false),
   ///          tetapi TIDAK BISA menawar lelang miliknya sendiri (isOwner == true).
   void _handleBidAttempt(Map<String, dynamic> data) {
+    if (!UserSession.ensureRegistered(
+      context,
+      actionLabel: 'mengajukan penawaran lelang',
+    )) {
+      return;
+    }
     if (data['isOwner'] == true) {
       showDialog(
         context: context,
