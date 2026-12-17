@@ -329,6 +329,34 @@ class _InvestasiTabState extends State<InvestasiTab> {
                     ),
                   );
                 }),
+                const SizedBox(height: 8),
+
+                Text(
+                  'Tingkat Risiko Proyek',
+                  style: GoogleFonts.schibstedGrotesk(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: PanenaraTheme.textDark,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: risks.map((r) {
+                    final isSel = selectedRisk == r;
+                    return ChoiceChip(
+                      label: Text(r),
+                      selected: isSel,
+                      selectedColor: PanenaraTheme.primaryGreen,
+                      labelStyle: GoogleFonts.schibstedGrotesk(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isSel ? Colors.white : PanenaraTheme.textDark,
+                      ),
+                      onSelected: (_) => setModalState(() => selectedRisk = r),
+                    );
+                  }).toList(),
+                ),
                 const SizedBox(height: 12),
 
                 SizedBox(
