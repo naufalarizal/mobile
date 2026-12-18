@@ -10,6 +10,12 @@ import 'profile/data_usaha_tani_screen.dart';
 import 'profile/riwayat_transaksi_screen.dart';
 import 'profile/rekening_bank_screen.dart';
 import 'profile/saldo_penarikan_screen.dart';
+import 'profile/informasi_pribadi_screen.dart';
+import 'profile/riwayat_pembelian_screen.dart';
+import 'profile/riwayat_lelang_pembeli_screen.dart';
+import 'profile/riwayat_investasi_pembeli_screen.dart';
+import 'profile/daftar_favorit_screen.dart';
+import 'profile/saldo_topup_screen.dart';
 import 'widgets/panenara_animated_widgets.dart';
 
 class ProfilTab extends StatelessWidget {
@@ -169,141 +175,66 @@ class ProfilTab extends StatelessWidget {
 
               const SizedBox(height: 20),
 
-              // Menu List
+              // Menu List (Role-Based UI: Petani vs Pembeli vs Guest)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ValueListenableBuilder<UserRole>(
+                  valueListenable: UserSession.currentRole,
+                  builder: (context, role, _) {
+                    return Column(
+                      children: [
+                        if (role == UserRole.petani)
+                          ..._buildPetaniMenus(context)
+                        else if (role == UserRole.pembeli)
+                          ..._buildPembeliMenus(context)
+                        else
+                          ..._buildGuestMenus(context),
+
+                        const SizedBox(height: 16),
+                        _sectionTitle('Lainnya'),
+                        const SizedBox(height: 8),
+                        _menuCard([
+                          _menuItem(
+                            context,
+                            Icons.notifications_none_rounded,
+                            'Notifikasi',
+                            'Atur preferensi pemberitahuan',
+                            onTap: () => _showNotificationDialog(context),
+                          ),
+                          _menuItem(
+                            context,
+                            Icons.lock_outline_rounded,
+                            'Keamanan Akun',
+                            'Password & autentikasi 2 faktor',
+                            onTap: () => _showSecurityDialog(context),
+                          ),
+                          _menuItem(
+                            context,
+                            Icons.help_outline_rounded,
+                            'Bantuan',
+                            'Pusat bantuan Panenara',
+                            onTap: () => _showHelpFaqDialog(context),
+                          ),
+                          _menuItem(
+                            context,
+                            Icons.info_outline_rounded,
+                            'Tentang Panenara',
+                            'Versi 1.0.0',
+                            onTap: () => _showAboutDialog(context),
+                          ),
+                        ]),
+
+                        const SizedBox(height: 20),
+                      ],
+                    );
+                  },
+                ),
+              ),
+
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   children: [
-                    _sectionTitle('Akun Saya'),
-                    const SizedBox(height: 8),
-                    _menuCard([
-                      _menuItem(
-                        context,
-                        Icons.person_outline_rounded,
-                        'Edit Profil',
-                        'Ubah nama, foto, & info pribadi',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const EditProfilScreen()),
-                          );
-                        },
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.location_on_outlined,
-                        'Alamat Saya',
-                        'Kelola alamat pengiriman & kebun',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const AlamatSayaScreen()),
-                          );
-                        },
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.agriculture_rounded,
-                        'Data Usaha Tani',
-                        'Komoditas & luas lahan Anda',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const DataUsahaTaniScreen()),
-                          );
-                        },
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.edit_note_rounded,
-                        'Catatan Tani (SQLite)',
-                        'Kelola catatan panen & kegiatan',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const NotesPage()),
-                          );
-                        },
-                      ),
-                    ]),
-
-                    const SizedBox(height: 16),
-                    _sectionTitle('Transaksi & Keuangan'),
-                    const SizedBox(height: 8),
-                    _menuCard([
-                      _menuItem(
-                        context,
-                        Icons.receipt_long_rounded,
-                        'Riwayat Transaksi',
-                        'Lihat semua lelang & investasi',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const RiwayatTransaksiScreen()),
-                          );
-                        },
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.account_balance_rounded,
-                        'Rekening Bank',
-                        'Tambah & kelola rekening',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const RekeningBankScreen()),
-                          );
-                        },
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.wallet_rounded,
-                        'Saldo & Penarikan',
-                        'Kelola dana hasil panen',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const SaldoPenarikanScreen()),
-                          );
-                        },
-                      ),
-                    ]),
-
-                    const SizedBox(height: 16),
-                    _sectionTitle('Lainnya'),
-                    const SizedBox(height: 8),
-                    _menuCard([
-                      _menuItem(
-                        context,
-                        Icons.notifications_none_rounded,
-                        'Notifikasi',
-                        'Atur preferensi pemberitahuan',
-                        onTap: () => _showNotificationDialog(context),
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.lock_outline_rounded,
-                        'Keamanan',
-                        'Password & autentikasi 2 faktor',
-                        onTap: () => _showSecurityDialog(context),
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.help_outline_rounded,
-                        'Bantuan & FAQ',
-                        'Pusat bantuan Panenara',
-                        onTap: () => _showHelpFaqDialog(context),
-                      ),
-                      _menuItem(
-                        context,
-                        Icons.info_outline_rounded,
-                        'Tentang Aplikasi',
-                        'Versi 1.0.0',
-                        onTap: () => _showAboutDialog(context),
-                      ),
-                    ]),
-
-                    const SizedBox(height: 20),
 
                     // Logout Button
                     SizedBox(
@@ -398,6 +329,265 @@ class ProfilTab extends StatelessWidget {
   }
 
   Widget _vDivider() => Container(width: 1, height: 32, color: Colors.white.withValues(alpha: 0.2));
+
+  List<Widget> _buildPetaniMenus(BuildContext context) {
+    return [
+      _sectionTitle('Akun Saya'),
+      const SizedBox(height: 8),
+      _menuCard([
+        _menuItem(
+          context,
+          Icons.person_outline_rounded,
+          'Edit Profil',
+          'Ubah nama, foto, & info pribadi',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const EditProfilScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.location_on_outlined,
+          'Alamat Saya',
+          'Kelola alamat rumah & lokasi kebun',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AlamatSayaScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.agriculture_rounded,
+          'Data Usaha Tani',
+          'Komoditas, luas lahan & kelompok tani',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const DataUsahaTaniScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.edit_note_rounded,
+          'Catatan Tani (SQLite)',
+          'Penanaman, pemupukan, perawatan & panen',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const NotesPage()),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _sectionTitle('Transaksi & Keuangan'),
+      const SizedBox(height: 8),
+      _menuCard([
+        _menuItem(
+          context,
+          Icons.receipt_long_rounded,
+          'Riwayat Transaksi',
+          'Penjualan, lelang & proyek investasi',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RiwayatTransaksiScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.account_balance_rounded,
+          'Rekening Bank',
+          'Kelola rekening utama untuk penarikan',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RekeningBankScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.wallet_rounded,
+          'Saldo & Penarikan',
+          'Saldo penjualan, lelang & pencairan dana',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SaldoPenarikanScreen()),
+          ),
+        ),
+      ]),
+    ];
+  }
+
+  List<Widget> _buildPembeliMenus(BuildContext context) {
+    return [
+      _sectionTitle('Akun Saya'),
+      const SizedBox(height: 8),
+      _menuCard([
+        _menuItem(
+          context,
+          Icons.person_outline_rounded,
+          'Edit Profil',
+          'Ubah nama, foto, & info pribadi',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const EditProfilScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.local_shipping_outlined,
+          'Alamat Pengiriman',
+          'Tambah, edit, & atur alamat utama',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AlamatSayaScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.badge_outlined,
+          'Informasi Pribadi',
+          'Nama lengkap, WhatsApp, email & akun',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const InformasiPribadiScreen()),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _sectionTitle('Aktivitas Saya'),
+      const SizedBox(height: 8),
+      _menuCard([
+        _menuItem(
+          context,
+          Icons.shopping_bag_outlined,
+          'Riwayat Pembelian',
+          'Daftar pesanan hasil pertanian & pengiriman',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RiwayatPembelianScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.gavel_rounded,
+          'Riwayat Lelang',
+          'Lelang diikuti, penawaran & status menang/kalah',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RiwayatLelangPembeliScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.trending_up_rounded,
+          'Riwayat Investasi',
+          'Proyek didanai, perkembangan & bagi hasil',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RiwayatInvestasiPembeliScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.favorite_border_rounded,
+          'Daftar Favorit',
+          'Produk, proyek investasi & lelang disimpan',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const DaftarFavoritScreen()),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _sectionTitle('Dompet & Pembayaran'),
+      const SizedBox(height: 8),
+      _menuCard([
+        _menuItem(
+          context,
+          Icons.account_balance_wallet_outlined,
+          'Saldo Panenara',
+          'Saldo saat ini, saldo masuk & keluar',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SaldoTopUpScreen(initialTab: 0)),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.add_card_rounded,
+          'Top Up Saldo',
+          'Isi saldo via Bank Panenara atau QRIS',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SaldoTopUpScreen(initialTab: 1)),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.receipt_long_rounded,
+          'Riwayat Pembayaran',
+          'Pembelian, lelang, investasi & biaya admin',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RiwayatTransaksiScreen()),
+          ),
+        ),
+      ]),
+    ];
+  }
+
+  List<Widget> _buildGuestMenus(BuildContext context) {
+    return [
+      Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: PanenaraTheme.badgeGreenBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: PanenaraTheme.primaryGreen.withValues(alpha: 0.25),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline_rounded, color: PanenaraTheme.primaryGreen),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Daftar sebagai Petani atau Pembeli di halaman Beranda untuk membuka menu khusus peran Anda.',
+                style: GoogleFonts.schibstedGrotesk(
+                  fontSize: 12,
+                  color: PanenaraTheme.textDark,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      _sectionTitle('Akun Saya'),
+      const SizedBox(height: 8),
+      _menuCard([
+        _menuItem(
+          context,
+          Icons.person_outline_rounded,
+          'Edit Profil',
+          'Ubah nama, foto, & info pribadi',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const EditProfilScreen()),
+          ),
+        ),
+        _menuItem(
+          context,
+          Icons.badge_outlined,
+          'Informasi Pribadi',
+          'Lihat informasi akun Panenara Anda',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const InformasiPribadiScreen()),
+          ),
+        ),
+      ]),
+    ];
+  }
 
   Widget _sectionTitle(String title) {
     return Align(
