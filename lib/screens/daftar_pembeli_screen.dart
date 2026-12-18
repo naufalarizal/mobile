@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
+import 'pendaftaran_status_screen.dart';
 import 'widgets/verifikasi_kamera_box.dart';
 
 class DaftarPembeliScreen extends StatefulWidget {
@@ -544,12 +545,7 @@ class _DaftarPembeliScreenState extends State<DaftarPembeliScreen> {
         ),
         _bottomActionButton(
           label: 'Lanjut ke Selfie e-KTP',
-          onPressed: () {
-            if (!_ktpUploaded) {
-              setState(() => _ktpUploaded = true);
-            }
-            _nextStep();
-          },
+          onPressed: _nextStep,
         ),
       ],
     );
@@ -604,12 +600,7 @@ class _DaftarPembeliScreenState extends State<DaftarPembeliScreen> {
         ),
         _bottomActionButton(
           label: 'Lanjut ke Legalitas Usaha',
-          onPressed: () {
-            if (!_selfieUploaded) {
-              setState(() => _selfieUploaded = true);
-            }
-            _nextStep();
-          },
+          onPressed: _nextStep,
         ),
       ],
     );
@@ -922,7 +913,16 @@ class _DaftarPembeliScreenState extends State<DaftarPembeliScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                _reviewRow('Status Identitas', 'e-KTP & Selfie Valid'),
+                _reviewRow(
+                  'Status Identitas',
+                  (_ktpUploaded && _selfieUploaded)
+                      ? 'e-KTP & Selfie Siap Diverifikasi'
+                      : (!_ktpUploaded && !_selfieUploaded
+                          ? 'e-KTP & Selfie Belum Diunggah'
+                          : (!_ktpUploaded
+                              ? 'Foto e-KTP Belum Diunggah'
+                              : 'Selfie e-KTP Belum Diunggah')),
+                ),
                 const SizedBox(height: 10),
                 _reviewRow('Badan Usaha', _companyController.text),
                 const SizedBox(height: 10),
@@ -955,7 +955,27 @@ class _DaftarPembeliScreenState extends State<DaftarPembeliScreen> {
             ),
           ),
         ),
-        _bottomActionButton(label: 'Kirim Pendaftaran Pembeli', onPressed: _nextStep),
+        _bottomActionButton(
+          label: 'Kirim Pendaftaran Pembeli',
+          onPressed: () {
+            final List<String> missing = [];
+            if (!_ktpUploaded) {
+              missing.add('Foto e-KTP Asli belum diambil / diunggah');
+            }
+            if (!_selfieUploaded) {
+              missing.add('Foto Selfie memegang e-KTP belum diambil');
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PendaftaranStatusScreen(
+                  targetRole: UserRole.pembeli,
+                  isDocumentsComplete: missing.isEmpty,
+                  missingDocuments: missing,
+                ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

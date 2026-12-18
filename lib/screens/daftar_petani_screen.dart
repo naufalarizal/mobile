@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/user_session.dart';
+import 'pendaftaran_status_screen.dart';
 import 'widgets/verifikasi_kamera_box.dart';
 
 class DaftarPetaniScreen extends StatefulWidget {
@@ -359,12 +360,7 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
         _bottomButton(
           label: 'Lanjut ke Selfie e-KTP',
           icon: Icons.arrow_forward_rounded,
-          onPressed: () {
-            if (!_ktpUploaded) {
-              setState(() => _ktpUploaded = true); // auto-fill demo
-            }
-            _nextStep();
-          },
+          onPressed: _nextStep,
         ),
       ],
     );
@@ -420,12 +416,7 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
         _bottomButton(
           label: 'Lanjut ke Dokumen Lahan',
           icon: Icons.arrow_forward_rounded,
-          onPressed: () {
-            if (!_selfieUploaded) {
-              setState(() => _selfieUploaded = true);
-            }
-            _nextStep();
-          },
+          onPressed: _nextStep,
         ),
       ],
     );
@@ -503,12 +494,7 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
         _bottomButton(
           label: 'Periksa & Kirim Berkas',
           icon: Icons.check_circle_outline_rounded,
-          onPressed: () {
-            if (!_lahanUploaded) {
-              setState(() => _lahanUploaded = true);
-            }
-            _nextStep();
-          },
+          onPressed: _nextStep,
         ),
       ],
     );
@@ -534,11 +520,23 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                _statusItem('Foto e-KTP Asli', 'Tersedia & terbaca jelas', true),
+                _statusItem(
+                  'Foto e-KTP Asli',
+                  _ktpUploaded ? 'Tersedia & terbaca jelas' : 'Belum diunggah',
+                  _ktpUploaded,
+                ),
                 const SizedBox(height: 10),
-                _statusItem('Selfie Memegang e-KTP', 'Wajah & NIK cocok', true),
+                _statusItem(
+                  'Selfie Memegang e-KTP',
+                  _selfieUploaded ? 'Wajah & NIK siap diverifikasi' : 'Belum diunggah',
+                  _selfieUploaded,
+                ),
                 const SizedBox(height: 10),
-                _statusItem('Bukti Legalitas Lahan', 'SPPT-PBB terunggah', true),
+                _statusItem(
+                  'Bukti Legalitas Lahan',
+                  _lahanUploaded ? 'Dokumen lahan terunggah' : 'Belum diunggah',
+                  _lahanUploaded,
+                ),
                 const SizedBox(height: 20),
 
                 Container(
@@ -572,7 +570,27 @@ class _DaftarPetaniScreenState extends State<DaftarPetaniScreen> {
         _bottomButton(
           label: 'Kirim Dokumen Pendaftaran',
           icon: Icons.send_rounded,
-          onPressed: _nextStep,
+          onPressed: () {
+            final List<String> missing = [];
+            if (!_ktpUploaded) {
+              missing.add('Foto e-KTP Asli belum diambil / diunggah');
+            }
+            if (!_selfieUploaded) {
+              missing.add('Foto Selfie memegang e-KTP belum diambil');
+            }
+            if (!_lahanUploaded) {
+              missing.add('Dokumen Kepemilikan / Sewa Lahan belum diunggah');
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PendaftaranStatusScreen(
+                  targetRole: UserRole.petani,
+                  isDocumentsComplete: missing.isEmpty,
+                  missingDocuments: missing,
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
