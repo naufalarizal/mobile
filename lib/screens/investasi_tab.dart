@@ -927,6 +927,46 @@ class _InvestasiTabState extends State<InvestasiTab> {
     )) {
       return;
     }
+    if (UserSession.isPetani) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          icon: const Icon(Icons.block_rounded, color: Colors.orange, size: 44),
+          title: Text(
+            'Khusus Akun Pembeli',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.bricolageGrotesque(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: PanenaraTheme.textDark,
+            ),
+          ),
+          content: Text(
+            'Akun Petani hanya dapat membuat proyek investasi, memantau investor, dan mengelola laporan perkembangan proyek.\n\nFitur "Danai Proyek" hanya tersedia untuk akun Pembeli.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.schibstedGrotesk(
+              fontSize: 13,
+              color: Colors.grey.shade700,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            Center(
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: PanenaraTheme.primaryGreen,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     int selectedAmount = 1000000;
     final amountCtrl = TextEditingController(text: '1000000');
     String selectedPayment = 'Saldo Panenara';
@@ -1978,73 +2018,78 @@ class _InvestasiTabState extends State<InvestasiTab> {
           const SizedBox(height: 12),
           AnimatedProgressBar(value: progress, height: 7),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _showMonitorAndReportModal(project),
-                    icon: const Icon(Icons.insights_rounded, size: 15),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Pantau & Laporan',
-                        maxLines: 1,
-                        style: GoogleFonts.schibstedGrotesk(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+          ValueListenableBuilder<UserRole>(
+            valueListenable: UserSession.currentRole,
+            builder: (_, role, _) => Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 40,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showMonitorAndReportModal(project),
+                      icon: const Icon(Icons.insights_rounded, size: 15),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Pantau & Laporan',
+                          maxLines: 1,
+                          style: GoogleFonts.schibstedGrotesk(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: PanenaraTheme.primaryGreen,
-                      side: BorderSide(
-                        color: PanenaraTheme.primaryGreen.withValues(alpha: 0.45),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PanenaraTheme.primaryGreen,
+                        side: BorderSide(
+                          color: PanenaraTheme.primaryGreen.withValues(alpha: 0.45),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _showFundingModal(project),
-                    icon: const Icon(
-                      Icons.volunteer_activism_rounded,
-                      size: 16,
-                      color: Colors.white,
-                    ),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Danai Proyek',
-                        maxLines: 1,
-                        style: GoogleFonts.schibstedGrotesk(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
+                if (role != UserRole.petani) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 40,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showFundingModal(project),
+                        icon: const Icon(
+                          Icons.volunteer_activism_rounded,
+                          size: 16,
                           color: Colors.white,
                         ),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Danai Proyek',
+                            maxLines: 1,
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: PanenaraTheme.primaryGreen,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          elevation: 0,
+                        ),
                       ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PanenaraTheme.primaryGreen,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      elevation: 0,
                     ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              ],
+            ),
           ),
         ],
       ),
