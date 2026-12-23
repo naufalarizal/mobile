@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'widgets/panenara_widgets.dart';
-import 'home_screen.dart';
 import 'login_screen.dart';
+import 'register_otp_screen.dart';
 
 /// ============================================================================
 /// MODUL 5: MANAJEMEN STATE & FORMULIR PENDAFTARAN (CHAPTER 5)
@@ -35,36 +35,145 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  /// Menangani pendaftaran melalui nomor telepon
+  /// Menangani pendaftaran melalui nomor telepon -> kirim OTP via WhatsApp
   void _handleRegister() async {
     final phone = _phoneController.text.trim();
 
     // Validasi input: memastikan nomor telepon tidak kosong
-    if (phone.isEmpty) {
-      _showSnackbar('Silakan masukkan nomor telepon Anda.');
+    if (phone.isEmpty || phone.length < 8) {
+      _showSnackbar('Silakan masukkan nomor WhatsApp yang valid.');
       return;
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
+    await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    // Navigasi langsung ke HomeScreen (Bab 5.3.4)
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RegisterOtpScreen(
+          channel: OtpChannel.whatsapp,
+          target: '+62 $phone',
+        ),
+      ),
     );
   }
 
-  /// Menangani pendaftaran instan melalui akun Google
+  /// Menangani pendaftaran melalui akun Google -> kirim OTP via Email
   void _handleGoogleRegister() async {
+    final emailCtrl = TextEditingController(text: 'budi.santoso@gmail.com');
+    final String? chosenEmail = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          left: 20,
+          right: 20,
+          top: 16,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _GoogleLogo(),
+                const SizedBox(width: 10),
+                Text(
+                  'Daftar dengan Akun Google',
+                  style: GoogleFonts.bricolageGrotesque(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF1C1C1E),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Kode OTP verifikasi akan dikirimkan ke alamat Email Google Anda.',
+              style: GoogleFonts.schibstedGrotesk(
+                fontSize: 12,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                labelText: 'Alamat Email Google',
+                prefixIcon: const Icon(Icons.email_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF258149),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  final e = emailCtrl.text.trim();
+                  if (e.isEmpty || !e.contains('@')) return;
+                  Navigator.pop(ctx, e);
+                },
+                child: Text(
+                  'Kirim OTP ke Email Ini',
+                  style: GoogleFonts.schibstedGrotesk(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (chosenEmail == null || !mounted) return;
     setState(() => _isGoogleLoading = true);
-    await Future.delayed(const Duration(milliseconds: 900));
+    await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
     setState(() => _isGoogleLoading = false);
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RegisterOtpScreen(
+          channel: OtpChannel.email,
+          target: chosenEmail,
+        ),
+      ),
     );
   }
 
