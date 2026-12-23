@@ -24,6 +24,8 @@ class RegisterPasswordScreen extends StatefulWidget {
 class _RegisterPasswordScreenState extends State<RegisterPasswordScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
   bool _isLoading = false;
 
   @override
@@ -161,11 +163,19 @@ class _RegisterPasswordScreenState extends State<RegisterPasswordScreen> {
             PanenaraInputField(
               controller: _passwordController,
               hintText: 'Minimal 6 karakter',
-              isPassword: true,
+              obscureText: _obscurePassword,
               prefixIcon: const Icon(
                 Icons.lock_outline_rounded,
                 color: Colors.white70,
                 size: 20,
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: Colors.white70,
+                  size: 20,
+                ),
+                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
               ),
             ),
             const SizedBox(height: 16),
@@ -182,13 +192,21 @@ class _RegisterPasswordScreenState extends State<RegisterPasswordScreen> {
             PanenaraInputField(
               controller: _confirmController,
               hintText: 'Ulangi kata sandi Anda',
-              isPassword: true,
+              obscureText: _obscureConfirm,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _handleSavePassword(),
               prefixIcon: const Icon(
                 Icons.lock_reset_rounded,
                 color: Colors.white70,
                 size: 20,
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: Colors.white70,
+                  size: 20,
+                ),
+                onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
               ),
             ),
             const SizedBox(height: 24),
