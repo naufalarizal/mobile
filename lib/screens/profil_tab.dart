@@ -145,26 +145,35 @@ class ProfilTab extends StatelessWidget {
                               );
                             },
                           ),
-                          const SizedBox(height: 18),
-
-                          // Stats Row inside glass container
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                _profileStat('17', 'Transaksi'),
-                                _vDivider(),
-                                _profileStat('Rp 12,5 Jt', 'Total Invest'),
-                                _vDivider(),
-                                _profileStat('4.9 ⭐', 'Rating'),
-                              ],
-                            ),
+                          // Stats Row hanya tampil jika sudah mendaftar Petani / Pembeli
+                          ValueListenableBuilder<UserRole>(
+                            valueListenable: UserSession.currentRole,
+                            builder: (_, role, _) {
+                              if (role == UserRole.guest) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 18),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                    children: [
+                                      _profileStat('17', 'Transaksi'),
+                                      _vDivider(),
+                                      _profileStat('Rp 12,5 Jt', 'Total Invest'),
+                                      _vDivider(),
+                                      _profileStat('4.9 ⭐', 'Rating'),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
