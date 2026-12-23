@@ -420,16 +420,16 @@ class PanenaraAuthScaffold extends StatelessWidget {
             ),
           ),
 
-          // 2. Soft Dark Vignette & Gradient for High Text Legibility
+          // 2. Soft Dark Vignette & Gradient for High Text Legibility (Crisp, no blur)
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withValues(alpha: 0.45),
-                  Colors.black.withValues(alpha: 0.25),
-                  Colors.black.withValues(alpha: 0.40),
+                  Colors.black.withValues(alpha: 0.58),
+                  Colors.black.withValues(alpha: 0.42),
+                  Colors.black.withValues(alpha: 0.55),
                 ],
                 stops: const [0.0, 0.45, 1.0],
               ),
