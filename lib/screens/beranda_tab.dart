@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/dummy_data_helper.dart';
 import '../helpers/user_session.dart';
@@ -7,14 +7,40 @@ import 'daftar_petani_screen.dart';
 import 'daftar_pembeli_screen.dart';
 import 'widgets/auction_form_sheet.dart';
 import 'widgets/panenara_animated_widgets.dart';
+import 'widgets/panenara_ui.dart';
 
-class BerandaTab extends StatelessWidget {
+/// ============================================================================
+/// BERANDA TAB — PANENARA DESIGN SYSTEM
+/// ============================================================================
+/// Menampilkan:
+/// - Hero header adaptif berdasarkan peran (Tamu / Petani / Pembeli)
+/// - Lelang Berlangsung dengan Hero transition ke halaman detail
+/// - Proyek Panen Tayang dengan AnimatedProgressBar
+/// - Berita & Tips Tani
+/// ============================================================================
+class BerandaTab extends StatefulWidget {
   final Function(int)? onNavigateTab;
 
   const BerandaTab({super.key, this.onNavigateTab});
 
-  void _showDetailLelang(
+  @override
+  State<BerandaTab> createState() => _BerandaTabState();
+}
+
+class _BerandaTabState extends State<BerandaTab> {
+  bool _isRefreshing = false;
+
+  Future<void> _handleRefresh() async {
+    setState(() => _isRefreshing = true);
+    await Future.delayed(const Duration(milliseconds: 550));
+    if (mounted) {
+      setState(() => _isRefreshing = false);
+    }
+  }
+
+  void _openDetailLelang(
     BuildContext context, {
+    required String heroTag,
     required String title,
     required String weight,
     required String currentBid,
@@ -24,169 +50,23 @@ class BerandaTab extends StatelessWidget {
     required String seller,
     String? imagePath,
   }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (imagePath != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  imagePath,
-                  width: double.infinity,
-                  height: 140,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: PanenaraTheme.textDark,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.timer_outlined, size: 13, color: Colors.green),
-                      const SizedBox(width: 4),
-                      Text(
-                        timeLeft,
-                        style: GoogleFonts.schibstedGrotesk(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.green,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.location_on_outlined, size: 14, color: Colors.grey.shade600),
-                const SizedBox(width: 4),
-                Text(
-                  location,
-                  style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                const SizedBox(width: 12),
-                Icon(Icons.person_outline_rounded, size: 14, color: Colors.grey.shade600),
-                const SizedBox(width: 4),
-                Text(
-                  seller,
-                  style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6F8F5),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _modalCol('Jumlah Stok', weight),
-                  Container(width: 1, height: 30, color: Colors.grey.shade300),
-                  _modalCol('Harga Mulai', startPrice),
-                  Container(width: 1, height: 30, color: Colors.grey.shade300),
-                  _modalCol('Tawaran Teratas', currentBid, isHighlight: true),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      onNavigateTab?.call(1); // Pindah ke tab Lelang
-                    },
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: PanenaraTheme.primaryGreen),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text(
-                      'Buka Pasar Lelang',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: PanenaraTheme.primaryGreen,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _handleBidAttempt(context, title, currentBid);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      backgroundColor: PanenaraTheme.primaryGreen,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      'Tawar Sekarang',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _BerandaLelangDetailScreen(
+          heroTag: heroTag,
+          title: title,
+          weight: weight,
+          currentBid: currentBid,
+          startPrice: startPrice,
+          timeLeft: timeLeft,
+          location: location,
+          seller: seller,
+          imagePath: imagePath,
+          onOpenAuctionTab: () {
+            Navigator.pop(context);
+            widget.onNavigateTab?.call(1);
+          },
+          onBidTap: () => _handleBidAttempt(context, title, currentBid),
         ),
       ),
     );
@@ -208,134 +88,62 @@ class BerandaTab extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Ajukan Penawaran',
-          style: GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.bold),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
         ),
+        title: Text('Ajukan Penawaran', style: PanenaraTheme.headlineMedium),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: GoogleFonts.schibstedGrotesk(fontSize: 13, fontWeight: FontWeight.bold),
-            ),
+            Text(title, style: PanenaraTheme.titleSmall),
             const SizedBox(height: 4),
             Text(
               'Tawaran saat ini: $currentBid',
-              style: GoogleFonts.schibstedGrotesk(fontSize: 12, color: Colors.grey.shade600),
+              style: PanenaraTheme.bodyMuted,
             ),
-            const SizedBox(height: 14),
-            TextField(
+            const SizedBox(height: PanenaraTheme.space16),
+            PanenaraTextField(
               controller: controller,
+              label: 'Nominal Tawaran',
+              hint: 'Masukkan nominal tawaran Anda',
+              prefixText: 'Rp ',
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                prefixText: 'Rp ',
-                hintText: 'Masukkan nominal tawaran Anda',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text('Batal', style: PanenaraTheme.bodyMuted),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: PanenaraTheme.primaryGreen,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(PanenaraTheme.buttonRadius),
+              ),
+              elevation: 0,
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Tawaran Anda berhasil diajukan!',
-                    style: GoogleFonts.schibstedGrotesk(color: Colors.white),
-                  ),
-                  backgroundColor: PanenaraTheme.primaryGreen,
-                  behavior: SnackBarBehavior.floating,
-                ),
+              showPanenaraSuccessDialog(
+                context,
+                title: 'Tawaran Diajukan!',
+                subtitle: 'Penawaran Anda untuk "$title" telah dikirim ke bursa lelang.',
               );
             },
-            child: const Text('Kirim Tawaran', style: TextStyle(color: Colors.white)),
+            child: Text('Kirim Tawaran', style: PanenaraTheme.buttonText),
           ),
         ],
       ),
     );
   }
 
-  Widget _modalCol(String label, String value, {bool isHighlight = false}) {
-    return Column(
-      children: [
-        Text(label, style: GoogleFonts.schibstedGrotesk(fontSize: 10.5, color: Colors.grey.shade600)),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: GoogleFonts.bricolageGrotesque(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: isHighlight ? PanenaraTheme.primaryGreen : PanenaraTheme.textDark,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Dialog edukasi saat pengguna mencoba mendaftar peran yang terkunci (Mutual Exclusivity)
-  void _showRoleLockedDialog(
-    BuildContext context, {
-    required String targetRole,
-    required String currentRole,
-  }) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        icon: const Icon(Icons.lock_outline_rounded, color: Colors.orange, size: 44),
-        title: Text(
-          'Pendaftaran Terkunci',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.bricolageGrotesque(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: PanenaraTheme.textDark,
-          ),
-        ),
-        content: Text(
-          'Akun Anda telah terdaftar sebagai $currentRole.\n\nSesuai sistem regulasi Panenara, akun $currentRole tidak dapat mendaftar sebagai $targetRole. Setiap akun hanya memiliki satu peran aktif.',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.schibstedGrotesk(
-            fontSize: 13,
-            color: Colors.grey.shade700,
-            height: 1.45,
-          ),
-        ),
-        actions: [
-          Center(
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PanenaraTheme.primaryGreen,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Modal formulir tambah komoditas lelang (Fitur Melelang Hasil Tani untuk Petani)
   void _showCreateAuctionModal(BuildContext context) {
     showAuctionFormSheet(
       context,
-      onNavigateToLelang: () => onNavigateTab?.call(1),
+      onNavigateToLelang: () => widget.onNavigateTab?.call(1),
     );
   }
 
@@ -344,36 +152,25 @@ class BerandaTab extends StatelessWidget {
     required UserRole currentRole,
     required bool isPetaniCard,
   }) {
-    IconData icon;
-    Color iconColor;
-    Color iconBgColor;
-    String title;
-    String subtitle;
-    VoidCallback onTap;
+    late final IconData icon;
+    late final Color iconColor;
+    late final Color iconBgColor;
+    late final String title;
+    late final String subtitle;
+    late final VoidCallback onTap;
 
     if (isPetaniCard) {
-      // ── KARTU SISI KIRI (PETANI) ──
       if (currentRole == UserRole.petani) {
-        // PERAN PETANI AKTIF -> FITUR MELELANG HASIL TANI
-        icon = Icons.agriculture_rounded;
+        icon = PhosphorIconsFill.tractor;
         iconColor = PanenaraTheme.primaryGreen;
-        iconBgColor = PanenaraTheme.primaryGreen.withValues(alpha: 0.12);
-        title = 'Lelang Hasil\nTani';
-        subtitle = 'Pasang lelang panen';
+        iconBgColor = PanenaraTheme.lightMint;
+        title = 'Lelang Hasil Tani';
+        subtitle = 'Pasang komoditas panen Anda';
         onTap = () => _showCreateAuctionModal(context);
-      } else if (currentRole == UserRole.pembeli) {
-        // PERAN PEMBELI AKTIF -> TERKUNCI (Tidak bisa daftar petani)
-        icon = Icons.lock_outline_rounded;
-        iconColor = Colors.grey.shade400;
-        iconBgColor = Colors.grey.shade100;
-        title = 'Daftar Petani\n(Terkunci)';
-        subtitle = 'Khusus akun Petani';
-        onTap = () => _showRoleLockedDialog(context, targetRole: 'Petani', currentRole: 'Pembeli');
       } else {
-        // GUEST -> DAFTAR SEBAGAI PETANI
-        icon = Icons.agriculture_rounded;
+        icon = PhosphorIconsFill.tractor;
         iconColor = PanenaraTheme.primaryGreen;
-        iconBgColor = PanenaraTheme.primaryGreen.withValues(alpha: 0.12);
+        iconBgColor = PanenaraTheme.lightMint;
         title = 'Daftar sebagai\nPetani';
         subtitle = 'Jual hasil panen';
         onTap = () {
@@ -383,28 +180,17 @@ class BerandaTab extends StatelessWidget {
         };
       }
     } else {
-      // ── KARTU SISI KANAN (PEMBELI) ──
-      if (currentRole == UserRole.petani) {
-        // PERAN PETANI AKTIF -> TERKUNCI (Tidak bisa daftar pembeli)
-        icon = Icons.lock_outline_rounded;
-        iconColor = Colors.grey.shade400;
-        iconBgColor = Colors.grey.shade100;
-        title = 'Daftar Pembeli\n(Terkunci)';
-        subtitle = 'Khusus akun Pembeli';
-        onTap = () => _showRoleLockedDialog(context, targetRole: 'Pembeli', currentRole: 'Petani');
-      } else if (currentRole == UserRole.pembeli) {
-        // PERAN PEMBELI AKTIF -> FITUR IKUTI LELANG
-        icon = Icons.shopping_bag_rounded;
+      if (currentRole == UserRole.pembeli) {
+        icon = PhosphorIconsFill.shoppingBag;
         iconColor = PanenaraTheme.goldAccent;
-        iconBgColor = PanenaraTheme.goldAccent.withValues(alpha: 0.15);
-        title = 'Ikuti Lelang\nKomoditas';
-        subtitle = 'Tawar lelang aktif';
-        onTap = () => onNavigateTab?.call(1); // Langsung pindah ke tab Lelang
+        iconBgColor = const Color(0xFFFFF4E0);
+        title = 'Ikuti Lelang Komoditas';
+        subtitle = 'Tawar lelang aktif sekarang';
+        onTap = () => widget.onNavigateTab?.call(1);
       } else {
-        // GUEST -> DAFTAR SEBAGAI PEMBELI
-        icon = Icons.shopping_bag_rounded;
+        icon = PhosphorIconsFill.shoppingBag;
         iconColor = PanenaraTheme.goldAccent;
-        iconBgColor = PanenaraTheme.goldAccent.withValues(alpha: 0.15);
+        iconBgColor = const Color(0xFFFFF4E0);
         title = 'Daftar sebagai\nPembeli';
         subtitle = 'Ikuti lelang komoditas';
         onTap = () {
@@ -415,57 +201,48 @@ class BerandaTab extends StatelessWidget {
       }
     }
 
-    return ScaleTapCard(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.9),
-            width: 1,
+    return Container(
+      decoration: BoxDecoration(
+        color: PanenaraTheme.surfaceWhite,
+        borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
+        boxShadow: PanenaraTheme.heroShadow,
+      ),
+      child: ScaleTapCard(
+        borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: PanenaraTheme.space16,
+            horizontal: PanenaraTheme.space16,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: iconBgColor,
-                shape: BoxShape.circle,
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 26),
               ),
-              child: Icon(icon, color: iconColor, size: 26),
-            ),
-            const SizedBox(height: 9),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
-                fontSize: 13.5,
-                fontWeight: FontWeight.bold,
-                color: (title.contains('Terkunci')) ? Colors.grey.shade500 : PanenaraTheme.textDark,
-                height: 1.2,
+              const SizedBox(height: PanenaraTheme.space8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: PanenaraTheme.titleSmall.copyWith(height: 1.25),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.schibstedGrotesk(
-                fontSize: 10.5,
-                color: Colors.grey.shade600,
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: PanenaraTheme.labelSmall,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -474,224 +251,260 @@ class BerandaTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6F2),
+      backgroundColor: PanenaraTheme.scaffoldBg,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Top Dark Green Hero (Reaktif terhadap UserRole) ──────────────────────────
-              ValueListenableBuilder<UserRole>(
-                valueListenable: UserSession.currentRole,
-                builder: (context, currentRole, _) {
-                  String greetingTitle;
-                  String greetingSubtitle;
-                  switch (currentRole) {
-                    case UserRole.petani:
-                      greetingTitle = 'Halo, Mitra Petani! 🌾';
-                      greetingSubtitle = 'Pasang dan kelola lelang hasil panen Anda langsung.';
-                      break;
-                    case UserRole.pembeli:
-                      greetingTitle = 'Halo, Mitra Pembeli! 🛒';
-                      greetingSubtitle = 'Temukan dan ikuti lelang komoditas panen berkualitas.';
-                      break;
-                    case UserRole.guest:
-                      greetingTitle = 'Selamat datang di Panenara! 👋';
-                      greetingSubtitle = 'Hasil panen berkualitas dengan harga yang adil.';
-                      break;
-                  }
+        child: RefreshIndicator(
+          color: PanenaraTheme.primaryGreen,
+          backgroundColor: PanenaraTheme.surfaceWhite,
+          onRefresh: _handleRefresh,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Top Dark Green Hero (Reaktif terhadap UserRole) ────────
+                ValueListenableBuilder<UserRole>(
+                  valueListenable: UserSession.currentRole,
+                  builder: (context, currentRole, _) {
+                    final String greetingTitle;
+                    final String greetingSubtitle;
+                    switch (currentRole) {
+                      case UserRole.petani:
+                        greetingTitle = 'Halo, Mitra Petani! 🌾';
+                        greetingSubtitle =
+                            'Pasang dan kelola lelang hasil panen Anda langsung.';
+                        break;
+                      case UserRole.pembeli:
+                        greetingTitle = 'Halo, Mitra Pembeli! 🛒';
+                        greetingSubtitle =
+                            'Temukan dan ikuti lelang komoditas panen berkualitas.';
+                        break;
+                      case UserRole.guest:
+                        greetingTitle = 'Selamat datang di Panenara! 👋';
+                        greetingSubtitle =
+                            'Hasil panen berkualitas dengan harga yang adil.';
+                        break;
+                    }
 
-                  return Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [PanenaraTheme.darkGreenBg, Color(0xFF19422B)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                    return Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        gradient: PanenaraTheme.heroGradient,
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(28),
+                          bottomRight: Radius.circular(28),
+                        ),
                       ),
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(30),
-                        bottomRight: Radius.circular(30),
-                      ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          right: -32,
-                          top: -28,
-                          child: Container(
-                            width: 130,
-                            height: 130,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.05),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: -28,
+                            top: -24,
+                            child: Container(
+                              width: 130,
+                              height: 130,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.05),
+                              ),
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeOutCubic,
-                            child: Column(
-                              key: ValueKey(currentRole),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  greetingTitle,
-                                  style: GoogleFonts.bricolageGrotesque(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  greetingSubtitle,
-                                  style: GoogleFonts.schibstedGrotesk(
-                                    fontSize: 12.5,
-                                    color: PanenaraTheme.textSubtle,
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-
-                                // ── Kartu Aksi Peran (Adaptif) ─────────────
-                                // Jika sudah punya peran aktif: tampilkan 1 kartu penuh (tidak ada kartu terkunci).
-                                // Jika tamu (guest): tampilkan 2 kartu pilihan (Daftar Petani & Daftar Pembeli).
-                                if (currentRole == UserRole.guest) ...[
-                                  // TAMU: 2 tombol sejajar
-                                  Row(
-                                    children: [
-                                      // Kartu Daftar sebagai Petani
-                                      Expanded(
-                                        child: _buildRoleCard(
-                                          context: context,
-                                          currentRole: currentRole,
-                                          isPetaniCard: true,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      // Kartu Daftar sebagai Pembeli
-                                      Expanded(
-                                        child: _buildRoleCard(
-                                          context: context,
-                                          currentRole: currentRole,
-                                          isPetaniCard: false,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ] else ...[
-                                  // PETANI atau PEMBELI: 1 tombol fitur utama, penuh lebar
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: _buildRoleCard(
-                                      context: context,
-                                      currentRole: currentRole,
-                                      isPetaniCard: currentRole == UserRole.petani,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              PanenaraTheme.space24,
+                              PanenaraTheme.space16,
+                              PanenaraTheme.space24,
+                              PanenaraTheme.space24,
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 280),
+                              switchInCurve: Curves.easeOutCubic,
+                              child: Column(
+                                key: ValueKey(currentRole),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    greetingTitle,
+                                    style: PanenaraTheme.headlineMedium.copyWith(
+                                      color: PanenaraTheme.textWhite,
                                     ),
                                   ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    greetingSubtitle,
+                                    style: PanenaraTheme.subtitle,
+                                  ),
+                                  const SizedBox(height: PanenaraTheme.space16),
+                                  if (currentRole == UserRole.guest)
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _buildRoleCard(
+                                            context: context,
+                                            currentRole: currentRole,
+                                            isPetaniCard: true,
+                                          ),
+                                        ),
+                                        const SizedBox(width: PanenaraTheme.space16),
+                                        Expanded(
+                                          child: _buildRoleCard(
+                                            context: context,
+                                            currentRole: currentRole,
+                                            isPetaniCard: false,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: _buildRoleCard(
+                                        context: context,
+                                        currentRole: currentRole,
+                                        isPetaniCard: currentRole == UserRole.petani,
+                                      ),
+                                    ),
                                 ],
-                              ],
+                              ),
                             ),
                           ),
-                        ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: PanenaraTheme.space24),
+
+                // ── Lelang Berlangsung ─────────────────────────────────────
+                _sectionHeader(
+                  'Lelang Berlangsung',
+                  'Lihat Semua',
+                  onAction: () => widget.onNavigateTab?.call(1),
+                ),
+                const SizedBox(height: PanenaraTheme.space8),
+
+                if (_isRefreshing)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PanenaraTheme.space24,
+                    ),
+                    child: Row(
+                      children: const [
+                        Expanded(child: PanenaraSkeletonBox(height: 220, radius: 20)),
+                        SizedBox(width: PanenaraTheme.space16),
+                        Expanded(child: PanenaraSkeletonBox(height: 220, radius: 20)),
                       ],
                     ),
-                  );
-                },
-              ),
+                  )
+                else
+                  SizedBox(
+                    height: 256,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PanenaraTheme.space24,
+                        vertical: 4,
+                      ),
+                      children: DummyDataHelper.getLelangBerlangsungList()
+                          .asMap()
+                          .entries
+                          .map((entry) {
+                        final idx = entry.key;
+                        final item = entry.value;
+                        return _auctionCard(
+                          context,
+                          heroTag: 'beranda_auction_${item.id}',
+                          delayMs: idx * 60,
+                          title: item.title,
+                          weight: item.weight,
+                          currentBid: item.currentBid,
+                          startPrice: item.startPrice,
+                          timeLeft: item.timeLeft,
+                          timerColor: item.themeColor,
+                          location: item.location,
+                          seller: item.seller,
+                          imagePath: item.imagePath,
+                        );
+                      }).toList(),
+                    ),
+                  ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: PanenaraTheme.space24),
 
-              // ── Lelang Berlangsung ───────────────────────────
-              _sectionHeader(
-                'Lelang Berlangsung',
-                'Lihat Semua',
-                onAction: () => onNavigateTab?.call(1),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 225,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  children: DummyDataHelper.getLelangBerlangsungList()
-                      .map((item) => _auctionCard(
+                // ── Proyek Panen Tayang ────────────────────────────────────
+                _sectionHeader(
+                  'Proyek Panen Tayang',
+                  'Lihat Semua',
+                  onAction: () => widget.onNavigateTab?.call(2),
+                ),
+                const SizedBox(height: PanenaraTheme.space8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PanenaraTheme.space24,
+                  ),
+                  child: Column(
+                    children: DummyDataHelper.getProyekPanenList()
+                        .asMap()
+                        .entries
+                        .map((entry) {
+                      final idx = entry.key;
+                      final item = entry.value;
+                      return FadeSlideIn(
+                        delayMs: idx * 60,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: PanenaraTheme.space16,
+                          ),
+                          child: _projectCard(
                             context,
                             item.title,
-                            item.weight,
-                            item.currentBid,
-                            item.startPrice,
-                            item.timeLeft,
-                            item.themeColor,
                             item.location,
-                            item.seller,
-                            imagePath: item.imagePath,
-                          ))
-                      .toList(),
+                            item.targetDana,
+                            item.progress,
+                            item.progressPercentage,
+                            item.roiRange,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: PanenaraTheme.space8),
 
-              // ── Proyek Panen Tayang ─────────────────────────
-              _sectionHeader(
-                'Proyek Panen Tayang',
-                'Lihat Semua',
-                onAction: () => onNavigateTab?.call(2),
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  children: DummyDataHelper.getProyekPanenList()
-                      .map((item) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _projectCard(
-                              context,
-                              item.title,
-                              item.location,
-                              item.targetDana,
-                              item.progress,
-                              item.progressPercentage,
-                              item.roiRange,
-                            ),
-                          ))
-                      .toList(),
+                // ── Berita & Tips Tani ─────────────────────────────────────
+                _sectionHeader('Berita & Tips Tani', 'Info Tani'),
+                const SizedBox(height: PanenaraTheme.space8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PanenaraTheme.space24,
+                  ),
+                  child: Column(
+                    children: [
+                      _newsCard(
+                        context,
+                        '🌾 Harga Gabah Naik 12% Memasuki Musim Panen',
+                        '2 jam lalu',
+                        'Kementan mencatat kenaikan harga gabah kering pungut (GKP) di tingkat petani seiring meningkatnya permintaan beras premium di pasar lelang.',
+                      ),
+                      const SizedBox(height: PanenaraTheme.space16),
+                      _newsCard(
+                        context,
+                        '💧 Teknik Irigasi Tetes untuk Cabai agar Hasil Optimal',
+                        '5 jam lalu',
+                        'Irigasi tetes terbukti meningkatkan efisiensi air hingga 40% dan produktivitas panen cabai rawit merah secara signifikan di musim kemarau.',
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
-
-              // ── Berita & Tips Tani ──────────────────────────
-              _sectionHeader('Berita & Tips Tani', 'Info Tani'),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  children: [
-                    _newsCard(
-                      context,
-                      '🌾 Harga Gabah Naik 12% Memasuki Musim Panen',
-                      '2 jam lalu',
-                      'Kementan mencatat kenaikan harga gabah kering pungut (GKP) di tingkat petani seiring meningkatnya permintaan beras premium di pasar lelang.',
-                    ),
-                    const SizedBox(height: 10),
-                    _newsCard(
-                      context,
-                      '💧 Teknik Irigasi Tetes untuk Cabai agar Hasil Optimal',
-                      '5 jam lalu',
-                      'Irigasi tetes terbukti meningkatkan efisiensi air hingga 40% dan produktivitas panen cabai rawit merah secara signifikan di musim kemarau.',
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 28),
-            ],
+                const SizedBox(height: PanenaraTheme.space32),
+              ],
+            ),
           ),
         ),
       ),
@@ -700,43 +513,37 @@ class BerandaTab extends StatelessWidget {
 
   Widget _sectionHeader(String title, String action, {VoidCallback? onAction}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: PanenaraTheme.space24),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: GoogleFonts.bricolageGrotesque(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: PanenaraTheme.textDark,
-            ),
+          Expanded(
+            child: Text(title, style: PanenaraTheme.titleMedium),
           ),
           InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(PanenaraTheme.chipRadius),
             onTap: onAction,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: PanenaraTheme.primaryGreen.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
+                color: PanenaraTheme.lightMint,
+                borderRadius: BorderRadius.circular(PanenaraTheme.chipRadius),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     action,
-                    style: GoogleFonts.schibstedGrotesk(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                    style: PanenaraTheme.labelSmall.copyWith(
                       color: PanenaraTheme.primaryGreen,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (onAction != null) ...[
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 10,
+                    const SizedBox(width: 4),
+                    Icon(
+                      PhosphorIconsBold.caretRight,
+                      size: 11,
                       color: PanenaraTheme.primaryGreen,
                     ),
                   ],
@@ -750,38 +557,37 @@ class BerandaTab extends StatelessWidget {
   }
 
   Widget _auctionCard(
-    BuildContext context,
-    String title,
-    String weight,
-    String currentBid,
-    String startPrice,
-    String timeLeft,
-    Color timerColor,
-    String location,
-    String seller, {
+    BuildContext context, {
+    required String heroTag,
+    required int delayMs,
+    required String title,
+    required String weight,
+    required String currentBid,
+    required String startPrice,
+    required String timeLeft,
+    required Color timerColor,
+    required String location,
+    required String seller,
     String? imagePath,
   }) {
+    final bool isUrgent = timeLeft.startsWith('00:');
+
     return FadeSlideIn(
-      delayMs: 80,
+      delayMs: delayMs,
       child: Container(
-        width: 195,
-        margin: const EdgeInsets.only(right: 12, bottom: 4),
+        width: 204,
+        margin: const EdgeInsets.only(right: PanenaraTheme.space16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.grey.shade100),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: PanenaraTheme.surfaceWhite,
+          borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
+          border: Border.all(color: PanenaraTheme.borderSubtle),
+          boxShadow: PanenaraTheme.cardShadow,
         ),
         child: ScaleTapCard(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => _showDetailLelang(
+          borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
+          onTap: () => _openDetailLelang(
             context,
+            heroTag: heroTag,
             title: title,
             weight: weight,
             currentBid: currentBid,
@@ -794,105 +600,111 @@ class BerandaTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Commodity Image with Timer Badge Overlay
               Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                    child: imagePath != null
-                        ? Image.asset(
-                            imagePath,
-                            height: 105,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          )
-                        : Container(
-                            height: 105,
-                            color: PanenaraTheme.badgeGreenBg,
-                            child: const Center(
-                              child: Icon(Icons.grass_rounded, color: PanenaraTheme.primaryGreen, size: 36),
+                  Hero(
+                    tag: heroTag,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(PanenaraTheme.cardRadius),
+                      ),
+                      child: imagePath != null
+                          ? Image.asset(
+                              imagePath,
+                              height: 108,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            )
+                          : Container(
+                              height: 108,
+                              color: PanenaraTheme.lightMint,
+                              child: Center(
+                                child: Icon(
+                                  PhosphorIconsFill.plant,
+                                  color: PanenaraTheme.primaryGreen,
+                                  size: 36,
+                                ),
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                   Positioned(
                     top: 8,
                     left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(8),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.timer_outlined, size: 11, color: timerColor),
-                          const SizedBox(width: 3.5),
-                          Text(
-                            timeLeft,
-                            style: GoogleFonts.schibstedGrotesk(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: timerColor,
+                    child: PanenaraPulseBadge(
+                      isUrgent: isUrgent,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isUrgent
+                              ? PanenaraTheme.dangerRed
+                              : Colors.white.withValues(alpha: 0.95),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: PanenaraTheme.inputShadow,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              PhosphorIconsBold.timer,
+                              size: 11,
+                              color: isUrgent ? Colors.white : timerColor,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              timeLeft,
+                              style: PanenaraTheme.labelSmall.copyWith(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: isUrgent ? Colors.white : timerColor,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: PanenaraTheme.textDark,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: PanenaraTheme.titleSmall.copyWith(fontSize: 13.5),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      weight,
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 11,
-                        color: Colors.grey.shade500,
+                      const SizedBox(height: 2),
+                      Text(
+                        '$weight • $location',
+                        style: PanenaraTheme.labelSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Penawaran tertinggi',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 9.5,
-                        color: Colors.grey.shade500,
+                      const Spacer(),
+                      Text(
+                        'Penawaran tertinggi',
+                        style: PanenaraTheme.labelSmall.copyWith(fontSize: 10),
                       ),
-                    ),
-                    const SizedBox(height: 1),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        currentBid,
-                        style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.bold,
-                          color: PanenaraTheme.primaryGreen,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          currentBid,
+                          style: PanenaraTheme.titleMedium.copyWith(
+                            color: PanenaraTheme.primaryGreen,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -911,189 +723,300 @@ class BerandaTab extends StatelessWidget {
     String percent,
     String roi,
   ) {
+    return PanenaraCard(
+      onTap: () => widget.onNavigateTab?.call(2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: PanenaraTheme.titleSmall.copyWith(fontSize: 15),
+                ),
+              ),
+              const SizedBox(width: PanenaraTheme.space8),
+              PanenaraBadge(label: 'ROI $roi'),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Icon(
+                PhosphorIconsRegular.mapPin,
+                size: 13,
+                color: PanenaraTheme.textMuted,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  location,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: PanenaraTheme.bodyMuted.copyWith(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: PanenaraTheme.space16),
+          AnimatedProgressBar(value: progress, height: 8),
+          const SizedBox(height: PanenaraTheme.space8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Terkumpul: $percent',
+                style: PanenaraTheme.labelSmall.copyWith(
+                  color: PanenaraTheme.primaryGreen,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                'Target: $target',
+                style: PanenaraTheme.labelSmall,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _newsCard(
+    BuildContext context,
+    String title,
+    String time,
+    String excerpt,
+  ) {
     return FadeSlideIn(
-      delayMs: 140,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.grey.shade100),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ScaleTapCard(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => onNavigateTab?.call(2), // Pindah ke tab Investasi
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: PanenaraTheme.textDark,
-                        ),
-                      ),
+      delayMs: 120,
+      child: PanenaraCard(
+        onTap: () {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
+              ),
+              title: Text(title, style: PanenaraTheme.titleMedium),
+              content: Text(excerpt, style: PanenaraTheme.bodyMedium),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    'Tutup',
+                    style: PanenaraTheme.titleSmall.copyWith(
+                      color: PanenaraTheme.primaryGreen,
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: PanenaraTheme.badgeGreenBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'ROI $roi',
-                        style: GoogleFonts.schibstedGrotesk(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: PanenaraTheme.primaryGreen,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.location_on_outlined, size: 13, color: Colors.grey.shade500),
-                    const SizedBox(width: 3),
-                    Text(
-                      location,
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 11.5,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                AnimatedProgressBar(value: progress, height: 7),
-                const SizedBox(height: 9),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Terkumpul: $percent',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: PanenaraTheme.primaryGreen,
-                      ),
-                    ),
-                    Text(
-                      'Target: $target',
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 11.5,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
-          ),
+          );
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PanenaraTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(width: PanenaraTheme.space8),
+                Text(time, style: PanenaraTheme.labelSmall),
+              ],
+            ),
+            const SizedBox(height: PanenaraTheme.space8),
+            Text(
+              excerpt,
+              style: PanenaraTheme.bodyMuted,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Halaman Detail Lelang dengan Hero Transition dari Kartu Beranda.
+class _BerandaLelangDetailScreen extends StatelessWidget {
+  final String heroTag;
+  final String title;
+  final String weight;
+  final String currentBid;
+  final String startPrice;
+  final String timeLeft;
+  final String location;
+  final String seller;
+  final String? imagePath;
+  final VoidCallback onOpenAuctionTab;
+  final VoidCallback onBidTap;
+
+  const _BerandaLelangDetailScreen({
+    required this.heroTag,
+    required this.title,
+    required this.weight,
+    required this.currentBid,
+    required this.startPrice,
+    required this.timeLeft,
+    required this.location,
+    required this.seller,
+    required this.onOpenAuctionTab,
+    required this.onBidTap,
+    this.imagePath,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: PanenaraTheme.scaffoldBg,
+      appBar: AppBar(
+        backgroundColor: PanenaraTheme.darkGreenBg,
+        leading: IconButton(
+          icon: Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Detail Komoditas Lelang',
+          style: PanenaraTheme.titleMedium.copyWith(color: Colors.white),
+        ),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(PanenaraTheme.space24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Hero(
+              tag: heroTag,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(PanenaraTheme.cardRadius),
+                child: imagePath != null
+                    ? Image.asset(
+                        imagePath!,
+                        width: double.infinity,
+                        height: 210,
+                        fit: BoxFit.cover,
+                      )
+                    : Container(
+                        width: double.infinity,
+                        height: 210,
+                        color: PanenaraTheme.lightMint,
+                        child: Icon(
+                          PhosphorIconsFill.plant,
+                          color: PanenaraTheme.primaryGreen,
+                          size: 64,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: PanenaraTheme.space16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(title, style: PanenaraTheme.headlineMedium),
+                ),
+                const SizedBox(width: PanenaraTheme.space8),
+                PanenaraBadge(
+                  label: timeLeft,
+                  icon: PhosphorIconsBold.timer,
+                ),
+              ],
+            ),
+            const SizedBox(height: PanenaraTheme.space8),
+            Row(
+              children: [
+                Icon(PhosphorIconsRegular.mapPin, size: 15, color: PanenaraTheme.textMuted),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    '$location • $seller',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PanenaraTheme.bodyMuted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: PanenaraTheme.space24),
+            PanenaraCard(
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _detailMetric('Jumlah Stok', weight)),
+                      Expanded(child: _detailMetric('Harga Awal', startPrice)),
+                    ],
+                  ),
+                  const SizedBox(height: PanenaraTheme.space16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _detailMetric(
+                          'Tawaran Tertinggi',
+                          currentBid,
+                          highlight: true,
+                        ),
+                      ),
+                      Expanded(child: _detailMetric('Sisa Waktu', timeLeft)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: PanenaraTheme.space24),
+            Row(
+              children: [
+                Expanded(
+                  child: PanenaraButton(
+                    label: 'Pasar Lelang',
+                    variant: PanenaraButtonVariant.outlined,
+                    onPressed: onOpenAuctionTab,
+                  ),
+                ),
+                const SizedBox(width: PanenaraTheme.space16),
+                Expanded(
+                  child: PanenaraButton(
+                    label: 'Tawar Sekarang',
+                    icon: PhosphorIconsFill.gavel,
+                    onPressed: onBidTap,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _newsCard(BuildContext context, String title, String time, String excerpt) {
-    return FadeSlideIn(
-      delayMs: 180,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade100),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.045),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ScaleTapCard(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                title: Text(
-                  title,
-                  style: GoogleFonts.bricolageGrotesque(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                content: Text(
-                  excerpt,
-                  style: GoogleFonts.schibstedGrotesk(fontSize: 13, height: 1.5),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Tutup'),
-                  ),
-                ],
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: PanenaraTheme.textDark,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      time,
-                      style: GoogleFonts.schibstedGrotesk(
-                        fontSize: 10,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  excerpt,
-                  style: GoogleFonts.schibstedGrotesk(
-                    fontSize: 11.5,
-                    color: Colors.grey.shade600,
-                    height: 1.4,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+  Widget _detailMetric(String label, String value, {bool highlight = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: PanenaraTheme.labelSmall),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: PanenaraTheme.titleMedium.copyWith(
+            color: highlight ? PanenaraTheme.primaryGreen : PanenaraTheme.textDark,
           ),
         ),
-      ),
+      ],
     );
   }
 }

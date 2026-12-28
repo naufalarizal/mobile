@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'splash_screen.dart';
 import 'screens/login_screen.dart';
+import 'theme/panenara_theme.dart';
 
 /// ============================================================================
 /// MODUL 1 - 4: ENTRY POINT & ROOT APLIKASI FLUTTER
@@ -41,16 +42,8 @@ class PanenaraApp extends StatelessWidget {
       title: 'Panenara',
       debugShowCheckedModeBanner: false,
 
-      // Konfigurasi ThemeData aplikasi (Material Design 3)
-      theme: ThemeData(
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFF3F6F2),
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF258149),
-          brightness: Brightness.light,
-        ),
-      ),
+      // Konfigurasi ThemeData terpusat (Panenara Design System)
+      theme: PanenaraTheme.lightTheme,
 
       // Halaman awal aplikasi: Splash Screen handler
       home: const _SplashFlowHandler(),
