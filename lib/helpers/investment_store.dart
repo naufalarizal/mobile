@@ -10,8 +10,8 @@ import 'transaction_store.dart';
 /// - Mengelola laporan perkembangan budidaya proyek secara berkala
 /// ============================================================================
 class InvestmentStore {
-  static final ValueNotifier<int> totalPortofolio = ValueNotifier<int>(12500000);
-  static final ValueNotifier<int> activeCount = ValueNotifier<int>(5);
+  static final ValueNotifier<int> totalPortofolio = ValueNotifier<int>(0);
+  static final ValueNotifier<int> activeCount = ValueNotifier<int>(0);
 
   static final ValueNotifier<List<Map<String, dynamic>>> projects =
       ValueNotifier<List<Map<String, dynamic>>>([

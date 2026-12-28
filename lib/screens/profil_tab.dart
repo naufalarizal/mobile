@@ -95,7 +95,7 @@ class ProfilTab extends StatelessWidget {
                             builder: (context, role, _) {
                               final String displayName = role == UserRole.petani
                                   ? 'Budi Santoso'
-                                  : (role == UserRole.pembeli ? 'Budi Santoso (Pembeli)' : 'Pengguna Panenara');
+                                  : (role == UserRole.pembeli ? 'Budi Santoso' : 'Pengguna Panenara');
                               final String roleLabel = UserSession.roleName;
 
                               return AnimatedSwitcher(

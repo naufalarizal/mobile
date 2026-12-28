@@ -26,7 +26,7 @@ class InvestasiTab extends StatefulWidget {
 
 class _InvestasiTabState extends State<InvestasiTab> {
   String _selectedCategory = 'Semua';
-  final int _completedProjectsCount = 12;
+  final int _completedProjectsCount = 0;
 
   final List<String> _categories = const [
     'Semua',
@@ -1633,7 +1633,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                             builder: (_, total, _) => AnimatedSwitcher(
                               duration: const Duration(milliseconds: 300),
                               child: Text(
-                                _formatRupiah(total),
+                                total == 0 ? 'Rp -' : _formatRupiah(total),
                                 key: ValueKey(total),
                                 style: GoogleFonts.bricolageGrotesque(
                                   fontSize: 26,
@@ -1645,18 +1645,29 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           ),
                           const SizedBox(height: 14),
                           ValueListenableBuilder<int>(
-                            valueListenable: InvestmentStore.activeCount,
-                            builder: (_, active, _) => Row(
-                              children: [
-                                _portfolioStat('Aktif', '$active'),
-                                _vDivider(),
-                                _portfolioStat(
-                                  'Selesai',
-                                  '$_completedProjectsCount',
-                                ),
-                                _vDivider(),
-                                _portfolioStat('Total ROI', '+22.3%'),
-                              ],
+                            valueListenable: InvestmentStore.totalPortofolio,
+                            builder: (_, total, _) => ValueListenableBuilder<int>(
+                              valueListenable: InvestmentStore.activeCount,
+                              builder: (_, active, _) => Row(
+                                children: [
+                                  _portfolioStat(
+                                    'Aktif',
+                                    active == 0 ? '-' : '$active',
+                                  ),
+                                  _vDivider(),
+                                  _portfolioStat(
+                                    'Selesai',
+                                    _completedProjectsCount == 0
+                                        ? '-'
+                                        : '$_completedProjectsCount',
+                                  ),
+                                  _vDivider(),
+                                  _portfolioStat(
+                                    'Total ROI',
+                                    total == 0 ? '-' : '+22.3%',
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],

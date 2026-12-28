@@ -336,7 +336,7 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
 
                   final bidderName = UserSession.isPetani
                       ? 'Budi Santoso (Petani)'
-                      : (UserSession.isPembeli ? 'Budi Santoso (Pembeli)' : 'Anda');
+                      : (UserSession.isPembeli ? 'Budi Santoso' : 'Anda');
                   final err = AuctionStore.placeBid(
                     id: data['id'] as String,
                     bidderName: bidderName,
