@@ -205,12 +205,11 @@ class PanenaraTheme {
 
   // ── MaterialApp ThemeData ──────────────────────────────────────────────────
   static ThemeData get lightTheme {
-    final baseText = GoogleFonts.plusJakartaSansTextTheme();
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: scaffoldBg,
-      textTheme: baseText,
+      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryGreen,
         primary: primaryGreen,
