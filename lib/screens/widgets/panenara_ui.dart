@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../theme/panenara_theme.dart';
 import 'panenara_animated_widgets.dart';
 import 'panenara_widgets.dart';
@@ -350,10 +349,10 @@ class PanenaraAppBar extends StatelessWidget implements PreferredSizeWidget {
         Stack(
           children: [
             IconButton(
-              icon: Icon(
-                PhosphorIconsRegular.bell,
+              icon: const Icon(
+                Icons.notifications_none_rounded,
                 color: PanenaraTheme.textWhite,
-                size: 23,
+                size: 24,
               ),
               onPressed: onNotificationTap,
               tooltip: 'Notifikasi',

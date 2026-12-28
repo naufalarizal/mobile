@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/panenara_theme.dart';
 import 'widgets/panenara_ui.dart';
 import 'beranda_tab.dart';
@@ -23,26 +22,26 @@ class _HomeScreenState extends State<HomeScreen> {
   late final PageController _pageController;
   late final List<Widget> _tabs;
 
-  final List<PanenaraNavItem> _navItems = [
+  final List<PanenaraNavItem> _navItems = const [
     PanenaraNavItem(
       label: 'Beranda',
-      inactiveIcon: PhosphorIconsRegular.house,
-      activeIcon: PhosphorIconsFill.house,
+      inactiveIcon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
     ),
     PanenaraNavItem(
       label: 'Lelang',
-      inactiveIcon: PhosphorIconsRegular.gavel,
-      activeIcon: PhosphorIconsFill.gavel,
+      inactiveIcon: Icons.gavel_outlined,
+      activeIcon: Icons.gavel_rounded,
     ),
     PanenaraNavItem(
       label: 'Investasi',
-      inactiveIcon: PhosphorIconsRegular.chartLineUp,
-      activeIcon: PhosphorIconsFill.chartLineUp,
+      inactiveIcon: Icons.analytics_outlined,
+      activeIcon: Icons.analytics_rounded,
     ),
     PanenaraNavItem(
       label: 'Profil',
-      inactiveIcon: PhosphorIconsRegular.userCircle,
-      activeIcon: PhosphorIconsFill.userCircle,
+      inactiveIcon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
     ),
   ];
 
@@ -116,14 +115,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: PanenaraTheme.space16),
             _notifItem(
-              icon: PhosphorIconsFill.gavel,
+              icon: Icons.gavel_rounded,
               title: 'Lelang Beras Premium Cianjur Aktif',
               subtitle: 'Penawaran tertinggi saat ini Rp 3.200.000.',
               time: 'Baru saja',
             ),
             const SizedBox(height: PanenaraTheme.space8),
             _notifItem(
-              icon: PhosphorIconsFill.plant,
+              icon: Icons.eco_rounded,
               title: 'Laporan Proyek Padi Organik Ciherang',
               subtitle: 'Pemupukan tahap 2 telah selesai di lahan 2,5 Ha.',
               time: '2 jam lalu',

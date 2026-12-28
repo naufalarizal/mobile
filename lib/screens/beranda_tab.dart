@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/panenara_theme.dart';
 import '../helpers/dummy_data_helper.dart';
 import '../helpers/user_session.dart';
@@ -161,14 +160,14 @@ class _BerandaTabState extends State<BerandaTab> {
 
     if (isPetaniCard) {
       if (currentRole == UserRole.petani) {
-        icon = PhosphorIconsFill.tractor;
+        icon = Icons.agriculture_rounded;
         iconColor = PanenaraTheme.primaryGreen;
         iconBgColor = PanenaraTheme.lightMint;
         title = 'Lelang Hasil Tani';
         subtitle = 'Pasang komoditas panen Anda';
         onTap = () => _showCreateAuctionModal(context);
       } else {
-        icon = PhosphorIconsFill.tractor;
+        icon = Icons.agriculture_rounded;
         iconColor = PanenaraTheme.primaryGreen;
         iconBgColor = PanenaraTheme.lightMint;
         title = 'Daftar sebagai\nPetani';
@@ -181,14 +180,14 @@ class _BerandaTabState extends State<BerandaTab> {
       }
     } else {
       if (currentRole == UserRole.pembeli) {
-        icon = PhosphorIconsFill.shoppingBag;
+        icon = Icons.shopping_bag_rounded;
         iconColor = PanenaraTheme.goldAccent;
         iconBgColor = const Color(0xFFFFF4E0);
         title = 'Ikuti Lelang Komoditas';
         subtitle = 'Tawar lelang aktif sekarang';
         onTap = () => widget.onNavigateTab?.call(1);
       } else {
-        icon = PhosphorIconsFill.shoppingBag;
+        icon = Icons.shopping_bag_rounded;
         iconColor = PanenaraTheme.goldAccent;
         iconBgColor = const Color(0xFFFFF4E0);
         title = 'Daftar sebagai\nPembeli';
@@ -541,8 +540,8 @@ class _BerandaTabState extends State<BerandaTab> {
                   ),
                   if (onAction != null) ...[
                     const SizedBox(width: 4),
-                    Icon(
-                      PhosphorIconsBold.caretRight,
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
                       size: 11,
                       color: PanenaraTheme.primaryGreen,
                     ),
@@ -618,9 +617,9 @@ class _BerandaTabState extends State<BerandaTab> {
                           : Container(
                               height: 108,
                               color: PanenaraTheme.lightMint,
-                              child: Center(
+                              child: const Center(
                                 child: Icon(
-                                  PhosphorIconsFill.plant,
+                                  Icons.eco_rounded,
                                   color: PanenaraTheme.primaryGreen,
                                   size: 36,
                                 ),
@@ -649,7 +648,7 @@ class _BerandaTabState extends State<BerandaTab> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              PhosphorIconsBold.timer,
+                              Icons.timer_outlined,
                               size: 11,
                               color: isUrgent ? Colors.white : timerColor,
                             ),
@@ -746,8 +745,8 @@ class _BerandaTabState extends State<BerandaTab> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Icon(
-                PhosphorIconsRegular.mapPin,
+              const Icon(
+                Icons.location_on_outlined,
                 size: 13,
                 color: PanenaraTheme.textMuted,
               ),
@@ -886,7 +885,7 @@ class _BerandaLelangDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: PanenaraTheme.darkGreenBg,
         leading: IconButton(
-          icon: Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -915,8 +914,8 @@ class _BerandaLelangDetailScreen extends StatelessWidget {
                         width: double.infinity,
                         height: 210,
                         color: PanenaraTheme.lightMint,
-                        child: Icon(
-                          PhosphorIconsFill.plant,
+                        child: const Icon(
+                          Icons.eco_rounded,
                           color: PanenaraTheme.primaryGreen,
                           size: 64,
                         ),
@@ -931,16 +930,16 @@ class _BerandaLelangDetailScreen extends StatelessWidget {
                   child: Text(title, style: PanenaraTheme.headlineMedium),
                 ),
                 const SizedBox(width: PanenaraTheme.space8),
-                PanenaraBadge(
-                  label: timeLeft,
-                  icon: PhosphorIconsBold.timer,
+                const PanenaraBadge(
+                  label: 'Aktif',
+                  icon: Icons.timer_outlined,
                 ),
               ],
             ),
             const SizedBox(height: PanenaraTheme.space8),
             Row(
               children: [
-                Icon(PhosphorIconsRegular.mapPin, size: 15, color: PanenaraTheme.textMuted),
+                const Icon(Icons.location_on_outlined, size: 15, color: PanenaraTheme.textMuted),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -992,7 +991,7 @@ class _BerandaLelangDetailScreen extends StatelessWidget {
                 Expanded(
                   child: PanenaraButton(
                     label: 'Tawar Sekarang',
-                    icon: PhosphorIconsFill.gavel,
+                    icon: Icons.gavel_rounded,
                     onPressed: onBidTap,
                   ),
                 ),
