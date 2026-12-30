@@ -33,6 +33,12 @@ class InvestmentStore {
       'isOwner': false,
       'isFundedByMe': true,
       'icon': Icons.grass_rounded,
+      'rabItems': <Map<String, dynamic>>[
+        {'name': 'Bibit Padi Ciherang Bersertifikat', 'unit': '125 Kg', 'amount': 6500000},
+        {'name': 'Pupuk Organik & Hayati', 'unit': '2,5 Ha', 'amount': 12500000},
+        {'name': 'Pengolahan Lahan & Irigasi', 'unit': '1 Paket', 'amount': 14000000},
+        {'name': 'Tenaga Kerja Tanam & Panen', 'unit': '1 Musim', 'amount': 12000000},
+      ],
       'investors': <Map<String, dynamic>>[
         {'name': 'Ahmad Fauzi', 'amount': 15000000, 'date': '12 Des 2026', 'method': 'Transfer Bank (VA)'},
         {'name': 'Siti Rahayu', 'amount': 10400000, 'date': '13 Des 2026', 'method': 'Saldo Panenara'},
@@ -234,6 +240,7 @@ class InvestmentStore {
     String riskLevel = 'Risiko Rendah',
     String riskDetail = 'Didampingi tim agronomi Panenara & terikat kontrak serapan hasil panen.',
     String farmer = 'Budi Santoso (Anda)',
+    List<Map<String, dynamic>>? rabItems,
   }) {
     final updated = List<Map<String, dynamic>>.from(projects.value);
     updated.insert(0, {
@@ -254,6 +261,7 @@ class InvestmentStore {
       'isOwner': true,
       'isFundedByMe': false,
       'icon': _iconForCategory(category),
+      'rabItems': rabItems ?? <Map<String, dynamic>>[],
       'investors': <Map<String, dynamic>>[],
       'progressReports': <Map<String, dynamic>>[
         {

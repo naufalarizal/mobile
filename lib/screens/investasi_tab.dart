@@ -104,6 +104,135 @@ class _InvestasiTabState extends State<InvestasiTab> {
     _showCreateProjectModal();
   }
 
+  Future<Map<String, dynamic>?> _showRabItemDialog({
+    Map<String, dynamic>? existing,
+  }) async {
+    final nameCtrl = TextEditingController(
+      text: existing?['name'] as String? ?? '',
+    );
+    final unitCtrl = TextEditingController(
+      text: existing?['unit'] as String? ?? '1 Paket',
+    );
+    final amountCtrl = TextEditingController(
+      text: existing != null ? '${existing['amount']}' : '',
+    );
+
+    return showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          existing == null ? 'Tambah Item RAB' : 'Ubah Item RAB',
+          style: GoogleFonts.bricolageGrotesque(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: PanenaraTheme.textDark,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Nama Kebutuhan (misal: Bibit / Pupuk)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: unitCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Volume / Satuan (misal: 50 Kg, 1 Paket)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: amountCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Anggaran Biaya (Rp)',
+                  prefixText: 'Rp ',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.schibstedGrotesk(color: Colors.grey.shade700),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: PanenaraTheme.primaryGreen,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final unit = unitCtrl.text.trim();
+              final amount = int.tryParse(
+                    amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
+                  ) ??
+                  0;
+              if (name.isEmpty || amount <= 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Isi nama kebutuhan & nominal biaya lebih dari Rp 0.',
+                      style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                    ),
+                    backgroundColor: Colors.red.shade700,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                return;
+              }
+              Navigator.pop(ctx, {
+                'name': name,
+                'unit': unit.isEmpty ? '1 Paket' : unit,
+                'amount': amount,
+              });
+            },
+            child: Text(
+              'Simpan',
+              style: GoogleFonts.schibstedGrotesk(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showCreateProjectModal() {
     final titleCtrl = TextEditingController();
     final locationCtrl = TextEditingController(text: 'Subang, Jawa Barat');
@@ -114,6 +243,13 @@ class _InvestasiTabState extends State<InvestasiTab> {
     String selectedRoi = '15 - 18%';
     double selectedRoiMid = 0.165;
     String selectedRisk = 'Risiko Rendah';
+
+    final List<Map<String, dynamic>> rabItems = [
+      {'name': 'Bibit / Benih Unggul', 'unit': '1 Paket', 'amount': 10000000},
+      {'name': 'Pupuk & Nutrisi Lahan', 'unit': '1 Paket', 'amount': 15000000},
+      {'name': 'Pengolahan Lahan & Irigasi', 'unit': '1 Paket', 'amount': 12500000},
+      {'name': 'Tenaga Kerja & Panen', 'unit': '1 Musim', 'amount': 12500000},
+    ];
 
     final List<String> categories = ['Padi', 'Sayuran', 'Buah', 'Palawija'];
     final List<String> risks = ['Risiko Rendah', 'Risiko Sedang'];
@@ -258,12 +394,275 @@ class _InvestasiTabState extends State<InvestasiTab> {
                 TextField(
                   controller: targetCtrl,
                   keyboardType: TextInputType.number,
+                  onChanged: (_) => setModalState(() {}),
                   decoration: InputDecoration(
                     labelText: 'Target Pendanaan Proyek (Rp)',
                     prefixText: 'Rp ',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
+                ),
+                const SizedBox(height: 14),
+
+                // ── RENCANA ANGGARAN BIAYA (RAB) ──────────────────────────
+                Builder(
+                  builder: (_) {
+                    final int totalRab = rabItems.fold<int>(
+                      0,
+                      (sum, item) => sum + (item['amount'] as int),
+                    );
+                    final int currentTarget = int.tryParse(
+                          targetCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
+                        ) ??
+                        0;
+                    final bool isSynced = totalRab > 0 && totalRab == currentTarget;
+
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6F9F5),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: PanenaraTheme.primaryGreen.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.receipt_long_rounded,
+                                size: 18,
+                                color: PanenaraTheme.primaryGreen,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Rencana Anggaran Biaya (RAB)',
+                                  style: GoogleFonts.bricolageGrotesque(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: PanenaraTheme.textDark,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () async {
+                                  final created = await _showRabItemDialog();
+                                  if (created != null) {
+                                    setModalState(() => rabItems.add(created));
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: PanenaraTheme.primaryGreen,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.add_rounded,
+                                        color: Colors.white,
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'Tambah',
+                                        style: GoogleFonts.schibstedGrotesk(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          if (rabItems.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                'Belum ada rincian RAB. Tekan "+ Tambah" untuk mengisi anggaran.',
+                                style: GoogleFonts.schibstedGrotesk(
+                                  fontSize: 11.5,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            )
+                          else
+                            ...rabItems.asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final item = entry.value;
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.grey.shade200),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item['name'] as String,
+                                            style: GoogleFonts.schibstedGrotesk(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: PanenaraTheme.textDark,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${item['unit']} • ${_formatRupiah(item['amount'] as int)}',
+                                            style: GoogleFonts.schibstedGrotesk(
+                                              fontSize: 11,
+                                              color: PanenaraTheme.primaryGreen,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      constraints: const BoxConstraints(),
+                                      padding: const EdgeInsets.all(4),
+                                      icon: Icon(
+                                        Icons.edit_outlined,
+                                        size: 16,
+                                        color: Colors.grey.shade700,
+                                      ),
+                                      onPressed: () async {
+                                        final edited = await _showRabItemDialog(
+                                          existing: item,
+                                        );
+                                        if (edited != null) {
+                                          setModalState(() => rabItems[idx] = edited);
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 4),
+                                    IconButton(
+                                      constraints: const BoxConstraints(),
+                                      padding: const EdgeInsets.all(4),
+                                      icon: Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 16,
+                                        color: Colors.red.shade600,
+                                      ),
+                                      onPressed: () {
+                                        setModalState(() => rabItems.removeAt(idx));
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          const Divider(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Total RAB',
+                                    style: GoogleFonts.schibstedGrotesk(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                  Text(
+                                    _formatRupiah(totalRab),
+                                    style: GoogleFonts.bricolageGrotesque(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: PanenaraTheme.primaryGreen,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (isSynced)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: PanenaraTheme.lightMint,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 13,
+                                        color: PanenaraTheme.primaryGreen,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Sesuai Target',
+                                        style: GoogleFonts.schibstedGrotesk(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: PanenaraTheme.primaryGreen,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    side: const BorderSide(
+                                      color: PanenaraTheme.primaryGreen,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  onPressed: totalRab <= 0
+                                      ? null
+                                      : () {
+                                          setModalState(() {
+                                            targetCtrl.text = totalRab.toString();
+                                          });
+                                        },
+                                  child: Text(
+                                    'Samakan Target Dana',
+                                    style: GoogleFonts.schibstedGrotesk(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: PanenaraTheme.primaryGreen,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 14),
 
@@ -382,11 +781,28 @@ class _InvestasiTabState extends State<InvestasiTab> {
                             targetCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
                           ) ??
                           0;
+                      final totalRab = rabItems.fold<int>(
+                        0,
+                        (sum, item) => sum + (item['amount'] as int),
+                      );
                       if (title.isEmpty || target < 1000000) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
                               'Harap isi nama proyek & target pendanaan minimal Rp 1.000.000.',
+                              style: GoogleFonts.schibstedGrotesk(color: Colors.white),
+                            ),
+                            backgroundColor: Colors.red.shade700,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        return;
+                      }
+                      if (rabItems.isEmpty || totalRab <= 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Harap isi minimal 1 item Rencana Anggaran Biaya (RAB).',
                               style: GoogleFonts.schibstedGrotesk(color: Colors.white),
                             ),
                             backgroundColor: Colors.red.shade700,
@@ -408,6 +824,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                         duration: durationCtrl.text.trim().isEmpty
                             ? '60 hari'
                             : durationCtrl.text.trim(),
+                        rabItems: List<Map<String, dynamic>>.from(rabItems),
                       );
 
                       Navigator.pop(ctx);
@@ -453,7 +870,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => DefaultTabController(
-        length: 2,
+        length: 3,
         child: StatefulBuilder(
           builder: (modalCtx, setModalState) {
             return ValueListenableBuilder<List<Map<String, dynamic>>>(
@@ -465,6 +882,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                 );
                 final investors = current['investors'] as List<dynamic>;
                 final reports = current['progressReports'] as List<dynamic>;
+                final rabItems = (current['rabItems'] as List<dynamic>?) ?? const [];
 
                 return Container(
                   height: MediaQuery.of(modalCtx).size.height * 0.82,
@@ -534,6 +952,7 @@ class _InvestasiTabState extends State<InvestasiTab> {
                           ),
                           tabs: [
                             Tab(text: 'Investor (${investors.length})'),
+                            Tab(text: 'RAB (${rabItems.length})'),
                             Tab(text: 'Laporan (${reports.length})'),
                           ],
                         ),
@@ -612,7 +1031,160 @@ class _InvestasiTabState extends State<InvestasiTab> {
                                     },
                                   ),
 
-                            // TAB 2: KELOLA & PANTAU LAPORAN PERKEMBANGAN & HASIL PROYEK
+                            // TAB 2: RINCIAN RENCANA ANGGARAN BIAYA (RAB)
+                            rabItems.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      'Rincian RAB belum tersedia untuk proyek ini.',
+                                      style: GoogleFonts.schibstedGrotesk(
+                                        fontSize: 12.5,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  )
+                                : Builder(
+                                    builder: (_) {
+                                      final int totalRab = rabItems.fold<int>(
+                                        0,
+                                        (sum, e) => sum + ((e as Map<String, dynamic>)['amount'] as int),
+                                      );
+                                      return ListView(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(14),
+                                            margin: const EdgeInsets.only(bottom: 12),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF3F6F2),
+                                              borderRadius: BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: PanenaraTheme.primaryGreen.withValues(alpha: 0.2),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      'Total Rencana Anggaran (RAB)',
+                                                      style: GoogleFonts.schibstedGrotesk(
+                                                        fontSize: 11.5,
+                                                        color: Colors.grey.shade700,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      _formatRupiah(totalRab),
+                                                      style: GoogleFonts.bricolageGrotesque(
+                                                        fontSize: 17,
+                                                        fontWeight: FontWeight.bold,
+                                                        color: PanenaraTheme.primaryGreen,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: PanenaraTheme.lightMint,
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                  child: Text(
+                                                    '${rabItems.length} Komponen',
+                                                    style: GoogleFonts.schibstedGrotesk(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: PanenaraTheme.primaryGreen,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          ...rabItems.map((entry) {
+                                            final item = entry as Map<String, dynamic>;
+                                            final int amount = item['amount'] as int;
+                                            final double share = totalRab > 0 ? amount / totalRab : 0.0;
+                                            final int pct = (share * 100).round();
+                                            return Container(
+                                              margin: const EdgeInsets.only(bottom: 10),
+                                              padding: const EdgeInsets.all(12),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(color: Colors.grey.shade200),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          item['name'] as String,
+                                                          style: GoogleFonts.schibstedGrotesk(
+                                                            fontSize: 13,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: PanenaraTheme.textDark,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        _formatRupiah(amount),
+                                                        style: GoogleFonts.bricolageGrotesque(
+                                                          fontSize: 13.5,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: PanenaraTheme.primaryGreen,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                    children: [
+                                                      Text(
+                                                        'Volume: ${item['unit']}',
+                                                        style: GoogleFonts.schibstedGrotesk(
+                                                          fontSize: 11.5,
+                                                          color: Colors.grey.shade600,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        '$pct% dari RAB',
+                                                        style: GoogleFonts.schibstedGrotesk(
+                                                          fontSize: 11,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: Colors.grey.shade700,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  ClipRRect(
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    child: LinearProgressIndicator(
+                                                      value: share.clamp(0.0, 1.0),
+                                                      minHeight: 5,
+                                                      backgroundColor: Colors.grey.shade200,
+                                                      color: PanenaraTheme.primaryGreen,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          }),
+                                        ],
+                                      );
+                                    },
+                                  ),
+
+                            // TAB 3: KELOLA & PANTAU LAPORAN PERKEMBANGAN & HASIL PROYEK
                             SingleChildScrollView(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
