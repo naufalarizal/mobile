@@ -22,6 +22,7 @@ class AuctionStore {
       'grade': 'Grade A / Super',
       'location': 'Cianjur, Jawa Barat',
       'seller': 'Poktan Sari Tani',
+      'description': 'Beras pulen varietas premium hasil panen sawah irigasi Cianjur, kadar air 14%, bebas pemutih & siap kirim karungan.',
       'isOwner': false,
       'image': 'assets/images/commodity_beras.jpg',
       'icon': Icons.grass_rounded,
@@ -48,6 +49,7 @@ class AuctionStore {
       'grade': 'Grade A / Super',
       'location': 'Temanggung, Jawa Tengah',
       'seller': 'Pak Slamet Riyadi',
+      'description': 'Cabai merah keriting petik pagi dari dataran tinggi Temanggung, warna merah cerah merata dan tahan simpan.',
       'isOwner': false,
       'image': 'assets/images/commodity_cabai.jpg',
       'icon': Icons.spa_rounded,
@@ -73,6 +75,7 @@ class AuctionStore {
       'grade': 'Grade A / Super',
       'location': 'Grobogan, Jawa Tengah',
       'seller': 'Kelompok Tani Makmur',
+      'description': 'Jagung pipil kuning kadar air kering giling (±14%), cocok untuk pakan ternak maupun industri pangan.',
       'isOwner': false,
       'image': 'assets/images/commodity_jagung.jpg',
       'icon': Icons.yard_rounded,
@@ -97,6 +100,7 @@ class AuctionStore {
       'grade': 'Organik',
       'location': 'Aceh Tengah, Aceh',
       'seller': 'Koperasi Gayo Lestari',
+      'description': 'Biji kopi Arabika Gayo petik merah, proses semi-washed dengan aroma floral & body seimbang khas dataran tinggi Aceh.',
       'isOwner': false,
       'icon': Icons.local_cafe_rounded,
       'status': 'Akan Datang',
@@ -155,6 +159,7 @@ class AuctionStore {
     String? imageFile,
     String? imageAsset,
     String seller = 'Budi Santoso (Anda)',
+    String description = '',
   }) {
     final priceFormatted = AiPriceHelper.formatRupiah(startPriceInt);
     final updated = List<Map<String, dynamic>>.from(auctions.value);
@@ -165,6 +170,7 @@ class AuctionStore {
       'grade': grade,
       'location': location.isEmpty ? 'Jawa Barat' : location,
       'seller': seller,
+      'description': description,
       'isOwner': true,
       'image': imageAsset,
       'imageFile': imageFile,
@@ -190,6 +196,7 @@ class AuctionStore {
     required int startPriceInt,
     required String location,
     required String grade,
+    String? description,
   }) {
     final updated = List<Map<String, dynamic>>.from(auctions.value);
     final idx = updated.indexWhere((a) => a['id'] == id);
@@ -200,6 +207,9 @@ class AuctionStore {
       item['qty'] = qty;
       item['location'] = location;
       item['grade'] = grade;
+      if (description != null) {
+        item['description'] = description;
+      }
       item['startPriceInt'] = startPriceInt;
       item['startPrice'] = AiPriceHelper.formatRupiah(startPriceInt);
       if ((item['bidderCount'] as int) == 0 || startPriceInt > currentHighest) {

@@ -33,6 +33,11 @@ void showAuctionFormSheet(
         ? existingAuction['location'] as String
         : 'Cianjur, Jawa Barat',
   );
+  final descCtrl = TextEditingController(
+    text: isEditing
+        ? (existingAuction['description'] as String? ?? '')
+        : '',
+  );
 
   String selectedGrade = isEditing
       ? (existingAuction['grade'] as String? ?? 'Grade A / Super')
@@ -180,6 +185,31 @@ void showAuctionFormSheet(
                   decoration: InputDecoration(
                     labelText: 'Lokasi Kebun / Lahan',
                     prefixIcon: const Icon(Icons.location_on_outlined, size: 19),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // 3b. Deskripsi & Keunggulan Hasil Panen
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  minLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Deskripsi & Keunggulan Panen',
+                    hintText:
+                        'Ceritakan kualitas panen, metode tanam, kadar air, atau keunggulan produk agar pembeli & investor tertarik...',
+                    hintStyle: GoogleFonts.schibstedGrotesk(
+                      fontSize: 12,
+                      color: Colors.grey.shade500,
+                    ),
+                    alignLabelWithHint: true,
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.only(bottom: 24),
+                      child: Icon(Icons.description_outlined, size: 19),
+                    ),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
@@ -427,6 +457,7 @@ void showAuctionFormSheet(
                           startPriceInt: priceInt,
                           location: loc,
                           grade: selectedGrade,
+                          description: descCtrl.text.trim(),
                         );
                       } else {
                         AuctionStore.addAuction(
@@ -438,6 +469,7 @@ void showAuctionFormSheet(
                           durationHours: selectedDurationHours,
                           imageFile: pickedFilePath,
                           imageAsset: pickedAssetPath,
+                          description: descCtrl.text.trim(),
                         );
                       }
 

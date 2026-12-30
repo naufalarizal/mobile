@@ -456,6 +456,52 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                   color: Colors.grey.shade600,
                 ),
               ),
+              if ((data['description'] as String? ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEDF7F0),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: PanenaraTheme.primaryGreen.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.description_outlined,
+                            size: 14,
+                            color: PanenaraTheme.primaryGreen,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Deskripsi Hasil Panen',
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: PanenaraTheme.primaryGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        (data['description'] as String).trim(),
+                        style: GoogleFonts.schibstedGrotesk(
+                          fontSize: 12.5,
+                          color: PanenaraTheme.textDark,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
 
               // Ringkasan Lelang: Harga Awal, Harga Tertinggi, Penawar, Countdown
@@ -1026,6 +1072,19 @@ class _LelangTabState extends State<LelangTab> with SingleTickerProviderStateMix
                             ),
                           ],
                         ),
+                        if ((data['description'] as String? ?? '').trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            (data['description'] as String).trim(),
+                            style: GoogleFonts.schibstedGrotesk(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade700,
+                              height: 1.3,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ],
                     ),
                   ),
